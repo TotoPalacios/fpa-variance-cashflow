@@ -1,0 +1,26 @@
+# python virtual environments and cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# testing and linting caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# generated data and database files
+data/*.parquet
+data/*.duckdb
+data/*.duckdb.wal
+
+# os and ide artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
