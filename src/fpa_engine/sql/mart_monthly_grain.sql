@@ -1,0 +1,56 @@
+-- grain-level actual vs budget mart
+create or replace view mart_monthly_grain as
+select
+    a.period,
+    a.month_date,
+    a.quarter,
+    a.business_line,
+    a.region,
+    a.currency,
+    a.active_users as a_active_users,
+    b.active_users as b_active_users,
+    a.churn_rate as a_churn_rate,
+    b.churn_rate as b_churn_rate,
+    a.cac_usd as a_cac_usd,
+    b.cac_usd as b_cac_usd,
+    a.tx_volume as a_tx_volume,
+    b.tx_volume as b_tx_volume,
+    a.avg_ticket_local as a_avg_ticket_local,
+    b.avg_ticket_local as b_avg_ticket_local,
+    a.take_rate as a_take_rate,
+    b.take_rate as b_take_rate,
+    a.fx_rate_local_per_usd as a_fx_rate_local_per_usd,
+    b.fx_rate_local_per_usd as b_fx_rate_local_per_usd,
+    a.cogs_pct as a_cogs_pct,
+    b.cogs_pct as b_cogs_pct,
+    a.gmv_usd as a_gmv_usd,
+    b.gmv_usd as b_gmv_usd,
+    a.net_revenue_usd as a_net_revenue_usd,
+    b.net_revenue_usd as b_net_revenue_usd,
+    a.cogs_usd as a_cogs_usd,
+    b.cogs_usd as b_cogs_usd,
+    a.gross_profit_usd as a_gross_profit_usd,
+    b.gross_profit_usd as b_gross_profit_usd,
+    (a.net_revenue_usd - b.net_revenue_usd) as rev_variance_usd,
+    (a.gross_profit_usd - b.gross_profit_usd) as gp_variance_usd,
+    a.sm_opex_usd as a_sm_opex_usd,
+    b.sm_opex_usd as b_sm_opex_usd,
+    a.rd_opex_usd as a_rd_opex_usd,
+    b.rd_opex_usd as b_rd_opex_usd,
+    a.ga_opex_usd as a_ga_opex_usd,
+    b.ga_opex_usd as b_ga_opex_usd,
+    a.da_usd as a_da_usd,
+    b.da_usd as b_da_usd,
+    a.capex_usd as a_capex_usd,
+    b.capex_usd as b_capex_usd,
+    a.dso_days as a_dso_days,
+    b.dso_days as b_dso_days,
+    a.dpo_days as a_dpo_days,
+    b.dpo_days as b_dpo_days,
+    a.tax_rate as tax_rate
+from v_actuals a
+inner join v_budget b
+    on a.period = b.period
+    and a.business_line = b.business_line
+    and a.currency = b.currency
+order by a.month_date, a.business_line, a.currency;
