@@ -16,6 +16,7 @@ import {
   WaterfallChart,
 } from './components/CockpitCharts';
 import { CockpitStageLayout } from './components/CockpitStageLayout';
+import { ExecutiveCockpitView } from './components/ExecutiveCockpitView';
 import { HeroShowcase } from './components/HeroShowcase';
 import { LiquidKpiCard } from './components/LiquidKpiCard';
 import { SplitPnlChart } from './components/SplitPnlChart';
@@ -405,9 +406,9 @@ export default function App() {
         id="cockpit"
         className="relative z-10 min-h-screen bg-[#050507] pb-24"
       >
-        {/* compact sticky translucent top bar */}
-        <div className="sticky top-0 z-30 border-b border-white/[0.05] bg-[#0A0A0E]/74 backdrop-blur-2xl">
-          <div className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6 lg:px-8">
+        {/* compact sticky translucent borderless top bar */}
+        <div className="sticky top-0 z-30 bg-[#050507]/82 backdrop-blur-2xl">
+          <div className="flex h-[44px] w-full flex-wrap items-center justify-between gap-3 px-6">
             {/* 5 cockpit tabs */}
             <nav className="flex items-center gap-1 overflow-x-auto sm:gap-2">
               {TABS.map((t) => {
@@ -517,10 +518,10 @@ export default function App() {
             </div>
           </div>
 
-          {/* slim quiet filter row */}
+          {/* slim quiet borderless filter row */}
           <div
             ref={filterBarRef}
-            className="flex w-full flex-wrap items-center justify-between gap-3 border-t border-white/[0.04] px-5 py-2.5 sm:px-6 lg:px-8"
+            className="flex min-h-[42px] w-full flex-wrap items-center justify-between gap-3 px-6 py-1.5"
           >
             <div className="flex flex-wrap items-center gap-2">
               {/* period window pill */}
@@ -785,171 +786,22 @@ export default function App() {
 
         {/* cockpit main content: 2-column top stage + full-width bottom chart stage */}
         <div className="w-full">
-          {/* tab 1: executive kpis & gaap statements */}
+          {/* tab 1: executive kpis & gaap statements (3-zone widescreen cockpit) */}
           {activeTab === 'executive' &&
             (execData?.empty ? (
               <EmptyFilterState message={execData.message} onReset={handleResetAll} />
-            ) : (
-              <CockpitStageLayout
+            ) : execData ? (
+              <ExecutiveCockpitView
                 theme={theme}
-                kpiContent={
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <LiquidKpiCard
-                      featured
-                      className="sm:col-span-2"
-                      label="Net Revenue (USD)"
-                      value={execData?.kpis ? formatUsdCompact(execData.kpis.net_revenue_usd) : '...'}
-                      delta={
-                        execData?.kpis
-                          ? `${formatSignedPct(execData.kpis.revenue_variance_pct)} vs Budget`
-                          : undefined
-                      }
-                      deltaTone={
-                        execData?.kpis && execData.kpis.revenue_variance_pct >= 0
-                          ? 'positive'
-                          : 'negative'
-                      }
-                    />
-                    <LiquidKpiCard
-                      label="EBITDA"
-                      value={execData?.kpis ? formatUsdCompact(execData.kpis.ebitda_usd) : '...'}
-                      delta={
-                        execData?.kpis
-                          ? `${formatPct(execData.kpis.ebitda_margin_pct)} Margin`
-                          : undefined
-                      }
-                      deltaTone="positive"
-                    />
-                    <LiquidKpiCard
-                      label="Gross Profit"
-                      value={
-                        execData?.kpis ? formatUsdCompact(execData.kpis.gross_profit_usd) : '...'
-                      }
-                      delta={
-                        execData?.kpis
-                          ? `${formatPct(execData.kpis.gross_margin_pct)} GM`
-                          : undefined
-                      }
-                      deltaTone="neutral"
-                    />
-                    <LiquidKpiCard
-                      label="Free Cash Flow"
-                      value={execData?.kpis ? formatUsdCompact(execData.kpis.fcf_usd) : '...'}
-                      delta={
-                        execData?.kpis
-                          ? `${formatPct(execData.kpis.cash_conversion_ratio, 0)} FCF/EBITDA`
-                          : undefined
-                      }
-                      deltaTone="neutral"
-                    />
-                    <LiquidKpiCard
-                      label="Ending Cash"
-                      value={execData?.kpis ? formatUsdCompact(execData.kpis.ending_cash_usd) : '...'}
-                      sublabel="GAAP roll-forward"
-                    />
-                  </div>
-                }
-              >
-                <div className="space-y-10">
-                  {/* cadence toggle + synchronized split p&l chart */}
-                  <SplitPnlChart
-                    data={
-                      execCadence === 'monthly'
-                        ? (execData?.monthly_statements ?? [])
-                        : (execData?.quarterly_statements ?? [])
-                    }
-                    xKey={execCadence === 'monthly' ? 'period' : 'quarter'}
-                    accent={theme.accent}
-                    glowRgb={theme.glowRgb}
-                    syncId="exec-split"
-                    title={`${execCadence === 'monthly' ? 'Monthly' : 'Quarterly'} Consolidated P&L & Cash Flow (USD)`}
-                    headerLeft={
-                      <div className="cockpit-pill inline-flex rounded-full p-0.5">
-                        {(['monthly', 'quarterly'] as const).map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => setExecCadence(c)}
-                            className={`cursor-pointer rounded-full px-3 py-1 text-[11px] capitalize transition-colors ${
-                              execCadence === c
-                                ? 'bg-white/[0.13] font-medium text-white'
-                                : 'text-zinc-400 hover:text-zinc-200'
-                            }`}
-                          >
-                            {c}
-                          </button>
-                        ))}
-                      </div>
-                    }
-                    headerRight={
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const rows =
-                            execCadence === 'monthly'
-                              ? (execData?.monthly_statements ?? [])
-                              : (execData?.quarterly_statements ?? []);
-                          downloadCsv(rows, `gaap_statement_${execCadence}.csv`);
-                        }}
-                        className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-200"
-                      >
-                        <Download className="h-3 w-3" />
-                        Export CSV
-                      </button>
-                    }
-                  />
-
-                  {/* statement table */}
-                  <div className="overflow-x-auto">
-                    <table className="font-mono-num w-full text-right text-xs">
-                      <thead>
-                        <tr className="border-b border-white/[0.08] text-[10px] tracking-[0.12em] uppercase text-zinc-500">
-                          <th className="py-2.5 pr-4 text-left">Period</th>
-                          <th className="px-3 py-2.5">Net Rev</th>
-                          <th className="px-3 py-2.5">Gross Profit</th>
-                          <th className="px-3 py-2.5">OpEx</th>
-                          <th className="px-3 py-2.5">EBITDA</th>
-                          <th className="px-3 py-2.5">Margin</th>
-                          <th className="px-3 py-2.5">OCF</th>
-                          <th className="px-3 py-2.5">FCF</th>
-                          <th className="py-2.5 pl-3">Ending Cash</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/[0.04] text-zinc-300">
-                        {(execCadence === 'monthly'
-                          ? (execData?.monthly_statements ?? [])
-                          : (execData?.quarterly_statements ?? [])
-                        ).map((row) => (
-                          <tr
-                            key={row.period ?? row.quarter}
-                            className="transition-colors hover:bg-white/[0.025]"
-                          >
-                            <td className="py-2 pr-4 text-left text-zinc-200">
-                              {row.period ?? row.quarter}
-                            </td>
-                            <td className="px-3 py-2">{formatUsdCompact(row.net_revenue_usd)}</td>
-                            <td className="px-3 py-2">{formatUsdCompact(row.gross_profit_usd)}</td>
-                            <td className="px-3 py-2">{formatUsdCompact(row.total_opex_usd)}</td>
-                            <td className="px-3 py-2 text-zinc-100">
-                              {formatUsdCompact(row.ebitda_usd)}
-                            </td>
-                            <td className="px-3 py-2" style={{ color: theme.accent }}>
-                              {formatPct(row.ebitda_margin_pct)}
-                            </td>
-                            <td className="px-3 py-2">{formatUsdCompact(row.ocf_usd)}</td>
-                            <td className="px-3 py-2 text-emerald-400">
-                              {formatUsdCompact(row.fcf_usd)}
-                            </td>
-                            <td className="py-2 pl-3 text-zinc-100">
-                              {formatUsdCompact(row.ending_cash_usd)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </CockpitStageLayout>
+                execData={execData}
+                activePreset={activePreset}
+                execCadence={execCadence}
+                onChangeCadence={setExecCadence}
+              />
+            ) : (
+              <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
+                Loading executive cockpit...
+              </div>
             ))}
 
           {/* tab 2: pvm + fx variance bridge */}

@@ -19,13 +19,72 @@ export interface RegionTheme {
   bgOpacity?: number;
 }
 
+export interface LandmarkViewportConfig {
+  focalXPct: number;
+  focalYPct: number;
+  targetXVw: number;
+  heightVh: number;
+  bottomOffsetPx: number;
+  maskLeftTransparentPct: number;
+  maskLeftSolidPct: number;
+}
+
+// measured pixel-based optical calibration per landmark silhouette
+export const LANDMARK_VIEWPORT_CONFIG: Record<RegionThemeKey, LandmarkViewportConfig> = {
+  US: {
+    focalXPct: 60.7,
+    focalYPct: 60.2,
+    targetXVw: 86.0,
+    heightVh: 84,
+    bottomOffsetPx: 0,
+    maskLeftTransparentPct: 20,
+    maskLeftSolidPct: 52,
+  },
+  ARG: {
+    focalXPct: 64.5,
+    focalYPct: 62.1,
+    targetXVw: 86.0,
+    heightVh: 84,
+    bottomOffsetPx: 0,
+    maskLeftTransparentPct: 24,
+    maskLeftSolidPct: 54,
+  },
+  BR: {
+    focalXPct: 67.4,
+    focalYPct: 53.7,
+    targetXVw: 85.0,
+    heightVh: 78,
+    bottomOffsetPx: 0,
+    maskLeftTransparentPct: 14,
+    maskLeftSolidPct: 42,
+  },
+  MEX: {
+    focalXPct: 66.7,
+    focalYPct: 53.1,
+    targetXVw: 84.5,
+    heightVh: 76,
+    bottomOffsetPx: 0,
+    maskLeftTransparentPct: 18,
+    maskLeftSolidPct: 48,
+  },
+  GLOBAL: {
+    focalXPct: 50.0,
+    focalYPct: 50.0,
+    targetXVw: 86.0,
+    heightVh: 82,
+    bottomOffsetPx: 0,
+    maskLeftTransparentPct: 20,
+    maskLeftSolidPct: 52,
+  },
+};
+
 export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
   GLOBAL: {
     key: 'GLOBAL',
     shortCode: 'All',
     label: 'Global Consolidated',
     eyebrow: 'USD CONSOLIDATED',
-    telemetry: 'GLOBAL / USD · Consolidated',
+    telemetry: 'GLOBAL / USD - Consolidated',
     accent: '#C81D18',
     accentDeep: '#991512',
     accentText: '#FAFAFA',
@@ -36,13 +95,13 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     key: 'US',
     shortCode: 'US',
     label: 'United States',
-    eyebrow: 'UNITED STATES · USD',
-    telemetry: 'NYC / USD · 40.69°N 74.04°W',
-    accent: '#B31942',
+    eyebrow: 'UNITED STATES - USD',
+    telemetry: 'NYC / USD - 40.69°N, 74.04°W',
+    accent: '#E13A44',
     accentDeep: '#0A3161',
     accentText: '#FAFAFA',
     glowRgb: '10, 49, 97',
-    ambientSecondaryRgb: '179, 25, 66',
+    ambientSecondaryRgb: '225, 58, 68',
     strokeColor: '#FFFFFF',
     bgImage: '/bg/us.jpg',
     bgPosition: 'right center',
@@ -52,8 +111,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     key: 'ARG',
     shortCode: 'ARG',
     label: 'Argentina',
-    eyebrow: 'ARGENTINA · ARS TO USD',
-    telemetry: 'BA / ARS · 34.60°S 58.38°W',
+    eyebrow: 'ARGENTINA - ARS TO USD',
+    telemetry: 'BUE / ARS - 34.60°S, 58.38°W',
     accent: '#74ACDF',
     accentDeep: '#4B86BD',
     accentText: '#050507',
@@ -67,8 +126,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     key: 'BR',
     shortCode: 'BR',
     label: 'Brazil',
-    eyebrow: 'BRAZIL · BRL TO USD',
-    telemetry: 'RIO / BRL · 22.95°S 43.21°W',
+    eyebrow: 'BRAZIL - BRL TO USD',
+    telemetry: 'RIO / BRL - 22.95°S, 43.21°W',
     accent: '#009739',
     accentDeep: '#006B28',
     accentText: '#FAFAFA',
@@ -83,8 +142,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     key: 'MEX',
     shortCode: 'MEX',
     label: 'Mexico',
-    eyebrow: 'MEXICO · MXN TO USD',
-    telemetry: 'MEX / MXN · 20.68°N 88.57°W',
+    eyebrow: 'MEXICO - MXN TO USD',
+    telemetry: 'MEX / MXN - 20.68°N, 88.57°W',
     accent: '#CE1126',
     accentDeep: '#006847',
     accentText: '#FAFAFA',

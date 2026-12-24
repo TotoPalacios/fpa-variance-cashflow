@@ -58,6 +58,11 @@ def test_executive_endpoint_consolidated_and_filtered(client: TestClient) -> Non
     assert body["reconciliation"]["max_residual"] <= RECON_TOL
     assert len(body["monthly_statements"]) == 24
     assert len(body["quarterly_statements"]) == 8
+    assert "budget_net_revenue_usd" in body["monthly_statements"][0]
+    assert "mom_growth_pct" in body["kpis"]
+    assert abs(sum(r["share_pct"] for r in body["segment_share"]) - 1.0) <= RECON_TOL
+    assert len(body["quarterly_variance"]) == 4
+    assert body["local_entities_count"] > 0
 
     # verify single-region isolation works cleanly
     arg_resp = client.get("/api/executive", params={"currencies": "ARS"})

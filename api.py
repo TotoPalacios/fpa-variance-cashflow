@@ -349,6 +349,9 @@ def get_executive(
             "reconciliation": None,
             "monthly_statements": [],
             "quarterly_statements": [],
+            "segment_share": [],
+            "quarterly_variance": [],
+            "local_entities_count": 0,
         }
 
     monthly_stmt = build_monthly_statements(
@@ -373,9 +376,71 @@ def get_executive(
     fcf_conversion = total_fcf / total_ebitda if abs(total_ebitda) > 1e-9 else 0.0
     ending_cash = float(monthly_stmt["ending_cash_usd"].iloc[-1])
 
+    # compute mom revenue growth from latest two monthly periods
+    if len(monthly_stmt) >= 2:
+        prev_rev = float(monthly_stmt["net_revenue_usd"].iloc[-2])
+        last_rev = float(monthly_stmt["net_revenue_usd"].iloc[-1])
+        mom_growth_pct = (last_rev - prev_rev) / prev_rev if prev_rev > 0.0 else 0.0
+    else:
+        mom_growth_pct = 0.0
+
     m_recon = _statement_residuals(monthly_stmt)
     q_recon = _statement_residuals(quarterly_stmt)
     nan_inf_total = int(sum(data["nan_inf_audit"].values()))
+
+    # attach monthly budget revenue after reconciliation checks stay untouched
+    monthly_budget_map = (
+        filtered_grain.groupby("period")["b_net_revenue_usd"].sum().to_dict()
+    )
+    monthly_records = _df_to_records(monthly_stmt)
+    for rec in monthly_records:
+        p_key = str(rec.get("period", ""))
+        rec["budget_net_revenue_usd"] = _clean_value(float(monthly_budget_map.get(p_key, 0.0)))
+
+    # compute revenue share by business line sorted descending
+    seg_grp = (
+        filtered_grain.groupby("business_line", as_index=False)["a_net_revenue_usd"]
+        .sum()
+        .sort_values("a_net_revenue_usd", ascending=False)
+    )
+    segment_share = [
+        {
+            "segment": str(row["business_line"]),
+            "revenue_usd": _clean_value(float(row["a_net_revenue_usd"])),
+            "share_pct": _clean_value(
+                float(row["a_net_revenue_usd"]) / total_act_rev if total_act_rev > 0.0 else 0.0
+            ),
+        }
+        for _, row in seg_grp.iterrows()
+    ]
+
+    # compute latest up to 4 quarters of actual vs budget revenue variance
+    q_grp = (
+        filtered_grain.groupby("quarter", as_index=False)[
+            ["a_net_revenue_usd", "b_net_revenue_usd"]
+        ]
+        .sum()
+        .sort_values("quarter")
+        .tail(4)
+    )
+    quarterly_variance = []
+    for _, row in q_grp.iterrows():
+        q_act = float(row["a_net_revenue_usd"])
+        q_bud = float(row["b_net_revenue_usd"])
+        q_name = str(row["quarter"])
+        quarterly_variance.append(
+            {
+                "quarter": q_name,
+                "label": q_name.split("-")[-1],
+                "actual_usd": _clean_value(q_act),
+                "budget_usd": _clean_value(q_bud),
+                "variance_pct": _clean_value((q_act - q_bud) / q_bud if q_bud > 0.0 else 0.0),
+            }
+        )
+
+    local_entities_count = int(
+        filtered_grain[["region", "business_line"]].drop_duplicates().shape[0]
+    )
 
     return _clean_value(
         {
@@ -385,6 +450,7 @@ def get_executive(
                 "budget_revenue_usd": total_bud_rev,
                 "revenue_variance_usd": rev_var_usd,
                 "revenue_variance_pct": rev_var_pct,
+                "mom_growth_pct": mom_growth_pct,
                 "gross_profit_usd": total_gp,
                 "gross_profit_variance_pct": gp_var_pct,
                 "gross_margin_pct": gm_pct,
@@ -402,8 +468,11 @@ def get_executive(
                 "quarterly": q_recon,
                 "warehouse_nan_inf": nan_inf_total,
             },
-            "monthly_statements": _df_to_records(monthly_stmt),
+            "monthly_statements": monthly_records,
             "quarterly_statements": _df_to_records(quarterly_stmt),
+            "segment_share": segment_share,
+            "quarterly_variance": quarterly_variance,
+            "local_entities_count": local_entities_count,
         }
     )
 

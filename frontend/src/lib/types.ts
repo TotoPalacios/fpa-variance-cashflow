@@ -73,6 +73,21 @@ export interface StatementRow {
   cash_conversion_ratio: number;
   beginning_cash_usd: number;
   ending_cash_usd: number;
+  budget_net_revenue_usd?: number;
+}
+
+export interface SegmentShareRow {
+  segment: string;
+  revenue_usd: number;
+  share_pct: number;
+}
+
+export interface QuarterlyVarianceRow {
+  quarter: string;
+  label: string;
+  actual_usd: number;
+  budget_usd: number;
+  variance_pct: number;
 }
 
 export interface ExecutiveResponse {
@@ -83,6 +98,7 @@ export interface ExecutiveResponse {
     budget_revenue_usd: number;
     revenue_variance_usd: number;
     revenue_variance_pct: number;
+    mom_growth_pct?: number;
     gross_profit_usd: number;
     gross_profit_variance_pct: number;
     gross_margin_pct: number;
@@ -102,6 +118,9 @@ export interface ExecutiveResponse {
   } | null;
   monthly_statements: StatementRow[];
   quarterly_statements: StatementRow[];
+  segment_share?: SegmentShareRow[];
+  quarterly_variance?: QuarterlyVarianceRow[];
+  local_entities_count?: number;
 }
 
 export interface WaterfallStep {

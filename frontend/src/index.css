@@ -62,20 +62,46 @@
     rgba(6, 6, 9, 0.76);
 }
 
+/* 8% opacity borderless liquid-glass surface for executive cockpit cards */
+.liquid-glass-8 {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.03) 55%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: none !important;
+  outline: none !important;
+  border-radius: 16px;
+  box-shadow: none;
+  transition: background 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.liquid-glass-8:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.105) 0%,
+    rgba(255, 255, 255, 0.04) 55%,
+    rgba(255, 255, 255, 0.075) 100%
+  );
+}
+
 .cockpit-pill {
   background: rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: none;
-  outline: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border: none !important;
+  outline: none !important;
+  box-shadow: none;
   transition:
     background-color 280ms ease,
     color 280ms ease;
 }
 
 .cockpit-pill:hover {
-  background: rgba(255, 255, 255, 0.105);
+  background: rgba(255, 255, 255, 0.11);
 }
 
 .accent-transition {
