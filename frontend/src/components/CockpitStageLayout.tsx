@@ -18,9 +18,13 @@ interface CockpitStageLayoutProps {
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-// composite left + vertical fade mask: stays visible up to the card stack and dissolves at bottom
+// composite left + vertical fade mask: smooth top headroom dissolve and graceful bottom base fade
 const FULL_BLEED_LANDMARK_MASK =
-  'linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.35) 26%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 1) 62%, rgba(0, 0, 0, 1) 100%), linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 1) 9%, rgba(0, 0, 0, 1) 80%, rgba(0, 0, 0, 0) 100%)';
+  'linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.35) 26%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 1) 62%, rgba(0, 0, 0, 1) 100%), linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.4) 10%, black 22%, black 64%, transparent 94%)';
+
+// soft vertical mask on the shifted image itself so downward offsets never leave a top seam
+const IMAGE_VERTICAL_FEATHER =
+  'linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 10%, black 22%, black 72%, transparent 96%)';
 
 // smooth vertical mask on the ambient glow so it dissolves invisibly above the chart bars
 const GLOW_BOTTOM_FADE_MASK =
@@ -33,7 +37,8 @@ function FullBleedLandmarkLayer({
   theme: RegionTheme;
   reducedMotion: boolean;
 }) {
-  const baseScale = theme.stageScale ?? 1.02;
+  const baseScale = theme.stageScale ?? 1.04;
+  const offsetY = theme.stageOffsetY ?? '0%';
 
   return (
     <div
@@ -54,13 +59,13 @@ function FullBleedLandmarkLayer({
             style={{ mixBlendMode: 'screen' }}
             initial={
               reducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, scale: baseScale * 1.03 }
+                ? { opacity: 0, y: offsetY }
+                : { opacity: 0, scale: baseScale * 1.03, y: offsetY }
             }
             animate={
               reducedMotion
-                ? { opacity: 1 }
-                : { opacity: 1, scale: baseScale }
+                ? { opacity: 1, y: offsetY }
+                : { opacity: 1, scale: baseScale, y: offsetY }
             }
             exit={
               reducedMotion
@@ -68,6 +73,7 @@ function FullBleedLandmarkLayer({
                 : {
                     opacity: 0,
                     scale: baseScale * 1.015,
+                    y: offsetY,
                     filter: 'blur(5px)',
                     transition: { duration: 0.26, ease: [0.4, 0, 1, 1] },
                   }
@@ -86,6 +92,8 @@ function FullBleedLandmarkLayer({
                 objectPosition: theme.stagePosition ?? '75% 44%',
                 opacity: 0.96,
                 filter: 'saturate(0.86) contrast(1.08)',
+                maskImage: IMAGE_VERTICAL_FEATHER,
+                WebkitMaskImage: IMAGE_VERTICAL_FEATHER,
               }}
             />
           </motion.div>
@@ -163,10 +171,10 @@ export function CockpitStageLayout({
     <div className="relative w-full bg-[#050507] overflow-x-clip">
       {/* taller top stage giving full vertical height to tall monuments without cropping */}
       <div ref={topBandRef} className="relative w-full">
-        {/* seamless ambient glow extending softly past the bottom edge with zero cut line */}
+        {/* seamless ambient glow extending softly upward into headroom and past the bottom edge */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-10 right-0 -bottom-28 left-0 z-0"
+          className="pointer-events-none absolute -top-16 right-0 -bottom-28 left-0 z-0"
           style={{
             background: theme.ambientSecondaryRgb
               ? `radial-gradient(ellipse 54% 72% at 72% 44%, rgba(${theme.glowRgb}, 0.28) 0%, rgba(${theme.glowRgb}, 0.10) 46%, rgba(5,5,7,0) 76%), radial-gradient(ellipse 36% 58% at 26% 46%, rgba(${theme.glowRgb}, 0.14) 0%, rgba(5,5,7,0) 70%), radial-gradient(ellipse 26% 36% at 76% 24%, rgba(${theme.ambientSecondaryRgb}, 0.12) 0%, rgba(5,5,7,0) 68%)`
