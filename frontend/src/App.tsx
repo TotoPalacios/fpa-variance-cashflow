@@ -793,10 +793,10 @@ export default function App() {
               <CockpitStageLayout
                 theme={theme}
                 kpiContent={
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-6">
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <LiquidKpiCard
                       featured
-                      className="sm:col-span-3"
+                      className="sm:col-span-2"
                       label="Net Revenue (USD)"
                       value={execData?.kpis ? formatUsdCompact(execData.kpis.net_revenue_usd) : '...'}
                       delta={
@@ -811,8 +811,6 @@ export default function App() {
                       }
                     />
                     <LiquidKpiCard
-                      featured
-                      className="sm:col-span-3"
                       label="EBITDA"
                       value={execData?.kpis ? formatUsdCompact(execData.kpis.ebitda_usd) : '...'}
                       delta={
@@ -823,7 +821,6 @@ export default function App() {
                       deltaTone="positive"
                     />
                     <LiquidKpiCard
-                      className="sm:col-span-2"
                       label="Gross Profit"
                       value={
                         execData?.kpis ? formatUsdCompact(execData.kpis.gross_profit_usd) : '...'
@@ -836,7 +833,6 @@ export default function App() {
                       deltaTone="neutral"
                     />
                     <LiquidKpiCard
-                      className="sm:col-span-2"
                       label="Free Cash Flow"
                       value={execData?.kpis ? formatUsdCompact(execData.kpis.fcf_usd) : '...'}
                       delta={
@@ -847,7 +843,6 @@ export default function App() {
                       deltaTone="neutral"
                     />
                     <LiquidKpiCard
-                      className="sm:col-span-2"
                       label="Ending Cash"
                       value={execData?.kpis ? formatUsdCompact(execData.kpis.ending_cash_usd) : '...'}
                       sublabel="GAAP roll-forward"
@@ -1006,7 +1001,7 @@ export default function App() {
                     </div>
 
                     {varianceData?.summary && (
-                      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+                      <div className="grid grid-cols-2 gap-3">
                         <LiquidKpiCard
                           label="Budget"
                           value={formatUsdCompact(varianceData.summary.budget_usd)}
@@ -1285,36 +1280,31 @@ export default function App() {
                 theme={theme}
                 kpiContent={
                   mcData?.summary ? (
-                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-6">
+                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                       <LiquidKpiCard
                         featured
-                        className="sm:col-span-3"
+                        className="sm:col-span-2"
                         label="P50 Ending Cash"
                         value={formatUsdCompact(mcData.summary.p50_ending_cash_usd)}
                         sublabel="median path"
                       />
                       <LiquidKpiCard
-                        featured
-                        className="sm:col-span-3"
-                        label="P10 Minimum Cash"
-                        value={formatUsdCompact(mcData.summary.p10_min_cash_usd)}
-                        sublabel={`${mcPaths.toLocaleString('en-US')} paths`}
-                      />
-                      <LiquidKpiCard
-                        className="sm:col-span-2"
                         label="P10 Ending Cash"
                         value={formatUsdCompact(mcData.summary.p10_ending_cash_usd)}
                         sublabel="downside tail"
                       />
                       <LiquidKpiCard
-                        className="sm:col-span-2"
                         label="P90 Ending Cash"
                         value={formatUsdCompact(mcData.summary.p90_ending_cash_usd)}
                         deltaTone="positive"
                         sublabel="upside tail"
                       />
                       <LiquidKpiCard
-                        className="sm:col-span-2"
+                        label="P10 Minimum Cash"
+                        value={formatUsdCompact(mcData.summary.p10_min_cash_usd)}
+                        sublabel={`${mcPaths.toLocaleString('en-US')} paths`}
+                      />
+                      <LiquidKpiCard
                         label="Prob. Negative Cash"
                         value={formatPct(mcData.summary.prob_negative_cash)}
                         delta={`P10 Runway ${mcData.summary.p10_runway_months.toFixed(0)}M`}
@@ -1425,34 +1415,29 @@ export default function App() {
                 theme={theme}
                 kpiContent={
                   unitData?.kpis ? (
-                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-6">
+                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                       <LiquidKpiCard
                         featured
-                        className="sm:col-span-3"
+                        className="sm:col-span-2"
                         label={`Active Users (${unitData.latest_period ?? ''})`}
                         value={unitData.kpis.active_users.toLocaleString('en-US', {
                           maximumFractionDigits: 0,
                         })}
                       />
                       <LiquidKpiCard
-                        featured
-                        className="sm:col-span-3"
                         label="Weighted LTV / CAC"
                         value={`${unitData.kpis.weighted_ltv_to_cac.toFixed(2)}x`}
                         deltaTone="positive"
                       />
                       <LiquidKpiCard
-                        className="sm:col-span-2"
                         label="Weighted ARPU"
                         value={`$${unitData.kpis.weighted_arpu_usd.toFixed(2)}`}
                       />
                       <LiquidKpiCard
-                        className="sm:col-span-2"
                         label="Weighted Take Rate"
                         value={formatPct(unitData.kpis.weighted_take_rate, 2)}
                       />
                       <LiquidKpiCard
-                        className="sm:col-span-2"
                         label="Weighted Churn"
                         value={formatPct(unitData.kpis.weighted_churn_rate, 2)}
                       />

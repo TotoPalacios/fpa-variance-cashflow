@@ -18,13 +18,13 @@ interface CockpitStageLayoutProps {
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-// composite left + vertical fade mask: stays visible up to/behind ending cash, dissolves before bottom
+// composite left + vertical fade mask: stays visible up to the card stack and dissolves at bottom
 const FULL_BLEED_LANDMARK_MASK =
-  'linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.42) 26%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 1) 62%, rgba(0, 0, 0, 1) 100%), linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 1) 10%, rgba(0, 0, 0, 1) 72%, rgba(0, 0, 0, 0) 100%)';
+  'linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.35) 26%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 1) 62%, rgba(0, 0, 0, 1) 100%), linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 1) 9%, rgba(0, 0, 0, 1) 80%, rgba(0, 0, 0, 0) 100%)';
 
 // smooth vertical mask on the ambient glow so it dissolves invisibly above the chart bars
 const GLOW_BOTTOM_FADE_MASK =
-  'linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 54%, rgba(0, 0, 0, 0) 96%)';
+  'linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 56%, rgba(0, 0, 0, 0) 96%)';
 
 function FullBleedLandmarkLayer({
   theme,
@@ -33,12 +33,12 @@ function FullBleedLandmarkLayer({
   theme: RegionTheme;
   reducedMotion: boolean;
 }) {
-  const baseScale = theme.stageScale ?? 1.12;
+  const baseScale = theme.stageScale ?? 1.02;
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute top-0 right-0 bottom-0 left-[20%] z-10 hidden select-none lg:block"
+      className="pointer-events-none absolute top-0 right-0 bottom-0 left-[14%] z-10 hidden select-none lg:block"
       style={{
         maskImage: FULL_BLEED_LANDMARK_MASK,
         WebkitMaskImage: FULL_BLEED_LANDMARK_MASK,
@@ -83,7 +83,7 @@ function FullBleedLandmarkLayer({
               decoding="async"
               className="h-full w-full object-cover"
               style={{
-                objectPosition: theme.stagePosition ?? '72% 30%',
+                objectPosition: theme.stagePosition ?? '75% 44%',
                 opacity: 0.96,
                 filter: 'saturate(0.86) contrast(1.08)',
               }}
@@ -97,7 +97,7 @@ function FullBleedLandmarkLayer({
               mixBlendMode: 'screen',
               backgroundImage:
                 'linear-gradient(to right, rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.055) 1px, transparent 1px)',
-              backgroundSize: '44px 44px',
+              backgroundSize: '48px 48px',
             }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -108,7 +108,7 @@ function FullBleedLandmarkLayer({
               className="absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(ellipse 60% 70% at 68% 46%, rgba(200, 29, 24, 0.22) 0%, rgba(200, 29, 24, 0.05) 46%, transparent 76%)',
+                  'radial-gradient(ellipse 60% 72% at 68% 48%, rgba(200, 29, 24, 0.22) 0%, rgba(200, 29, 24, 0.05) 46%, transparent 76%)',
               }}
             />
           </motion.div>
@@ -127,10 +127,10 @@ export function CockpitStageLayout({
   const topBandRef = useRef<HTMLDivElement | null>(null);
   const [topInteractive, setTopInteractive] = useState(true);
 
-  // track scroll progress as the top stage passes beneath the sticky header
+  // track scroll progress across the taller top stage as it passes under the sticky header
   const { scrollYProgress } = useScroll({
     target: topBandRef,
-    offset: ['start 118px', 'end -40px'],
+    offset: ['start 118px', 'end 80px'],
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
@@ -139,16 +139,16 @@ export function CockpitStageLayout({
     mass: 0.4,
   });
 
-  // top stage recedes cleanly: opacity 1 -> 0, y 0 -> -44px, scale 1 -> 0.94, blur 0 -> 6px
-  const topOpacity = useTransform(smoothProgress, [0, 0.45], [1, 0]);
-  const topY = useTransform(smoothProgress, [0, 0.45], [0, -44]);
-  const topScale = useTransform(smoothProgress, [0, 0.45], [1, 0.94]);
-  const topBlur = useTransform(smoothProgress, [0, 0.45], ['blur(0px)', 'blur(6px)']);
+  // top stage recedes smoothly: opacity 1 -> 0, y 0 -> -56px, scale 1 -> 0.94, blur 0 -> 6px
+  const topOpacity = useTransform(smoothProgress, [0, 0.55], [1, 0]);
+  const topY = useTransform(smoothProgress, [0, 0.55], [0, -56]);
+  const topScale = useTransform(smoothProgress, [0, 0.55], [1, 0.94]);
+  const topBlur = useTransform(smoothProgress, [0, 0.55], ['blur(0px)', 'blur(6px)']);
 
   // bottom full-width chart stage rises and pops into focus beneath the sticky nav
-  const chartOpacity = useTransform(smoothProgress, [0, 0.5], [0.82, 1]);
-  const chartY = useTransform(smoothProgress, [0, 0.5], [28, 0]);
-  const chartScale = useTransform(smoothProgress, [0, 0.5], [0.96, 1]);
+  const chartOpacity = useTransform(smoothProgress, [0, 0.6], [0.82, 1]);
+  const chartY = useTransform(smoothProgress, [0, 0.6], [32, 0]);
+  const chartScale = useTransform(smoothProgress, [0, 0.6], [0.96, 1]);
 
   // disable pointer events once top stage fades below 0.15 opacity so it never steals clicks
   useMotionValueEvent(topOpacity, 'change', (latest) => {
@@ -161,7 +161,7 @@ export function CockpitStageLayout({
 
   return (
     <div className="relative w-full bg-[#050507] overflow-x-clip">
-      {/* top stage: edge-to-edge tall landmark behind left bento kpi cards, zero bottom clip */}
+      {/* taller top stage giving full vertical height to tall monuments without cropping */}
       <div ref={topBandRef} className="relative w-full">
         {/* seamless ambient glow extending softly past the bottom edge with zero cut line */}
         <div
@@ -169,8 +169,8 @@ export function CockpitStageLayout({
           className="pointer-events-none absolute -top-10 right-0 -bottom-28 left-0 z-0"
           style={{
             background: theme.ambientSecondaryRgb
-              ? `radial-gradient(ellipse 56% 74% at 72% 40%, rgba(${theme.glowRgb}, 0.28) 0%, rgba(${theme.glowRgb}, 0.10) 44%, rgba(5,5,7,0) 76%), radial-gradient(ellipse 40% 60% at 28% 38%, rgba(${theme.glowRgb}, 0.13) 0%, rgba(5,5,7,0) 70%), radial-gradient(ellipse 28% 38% at 78% 22%, rgba(${theme.ambientSecondaryRgb}, 0.11) 0%, rgba(5,5,7,0) 68%)`
-              : `radial-gradient(ellipse 58% 76% at 72% 40%, rgba(${theme.glowRgb}, 0.26) 0%, rgba(${theme.glowRgb}, 0.09) 46%, rgba(5,5,7,0) 76%), radial-gradient(ellipse 42% 60% at 28% 38%, rgba(${theme.glowRgb}, 0.13) 0%, rgba(5,5,7,0) 70%)`,
+              ? `radial-gradient(ellipse 54% 72% at 72% 44%, rgba(${theme.glowRgb}, 0.28) 0%, rgba(${theme.glowRgb}, 0.10) 46%, rgba(5,5,7,0) 76%), radial-gradient(ellipse 36% 58% at 26% 46%, rgba(${theme.glowRgb}, 0.14) 0%, rgba(5,5,7,0) 70%), radial-gradient(ellipse 26% 36% at 76% 24%, rgba(${theme.ambientSecondaryRgb}, 0.12) 0%, rgba(5,5,7,0) 68%)`
+              : `radial-gradient(ellipse 56% 74% at 72% 44%, rgba(${theme.glowRgb}, 0.26) 0%, rgba(${theme.glowRgb}, 0.09) 46%, rgba(5,5,7,0) 76%), radial-gradient(ellipse 38% 58% at 26% 46%, rgba(${theme.glowRgb}, 0.14) 0%, rgba(5,5,7,0) 70%)`,
             maskImage: GLOW_BOTTOM_FADE_MASK,
             WebkitMaskImage: GLOW_BOTTOM_FADE_MASK,
             transition: reducedMotion ? 'none' : 'background 600ms cubic-bezier(0.22, 1, 0.36, 1)',
@@ -189,19 +189,19 @@ export function CockpitStageLayout({
                   pointerEvents: topInteractive ? 'auto' : 'none',
                 }
           }
-          className="relative flex w-full items-center will-change-transform lg:min-h-[390px] xl:min-h-[430px]"
+          className="relative flex min-h-[540px] w-full items-center will-change-transform lg:min-h-[660px] xl:min-h-[72vh]"
         >
-          {/* edge-to-edge full-height landmark layer reaching behind ending cash */}
+          {/* full-height edge-to-edge landmark layer */}
           <FullBleedLandmarkLayer theme={theme} reducedMotion={reducedMotion} />
 
-          {/* foreground liquid-glass kpi cards anchored cleanly on the left */}
-          <div className="relative z-20 w-full px-5 py-7 sm:px-6 lg:w-[56%] lg:px-8 lg:py-9 xl:w-[53%]">
+          {/* vertical kpi card stack nudged slightly right for clean obsidian left margin */}
+          <div className="relative z-20 w-full px-5 py-8 sm:px-6 lg:ml-14 lg:max-w-[430px] lg:px-0 lg:py-10 xl:ml-20">
             {kpiContent}
           </div>
         </motion.div>
       </div>
 
-      {/* bottom full-width chart stage sitting cleanly over the pure obsidian canvas */}
+      {/* bottom full-width chart stage sitting cleanly over pure obsidian #050507 */}
       <motion.div
         style={
           reducedMotion
@@ -212,7 +212,7 @@ export function CockpitStageLayout({
                 scale: chartScale,
               }
         }
-        className="relative z-20 w-full origin-top px-5 pt-3 pb-12 will-change-transform sm:px-6 lg:px-8"
+        className="relative z-20 w-full origin-top px-5 pt-2 pb-12 will-change-transform sm:px-6 lg:px-8"
       >
         {children}
       </motion.div>

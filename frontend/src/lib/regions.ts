@@ -49,8 +49,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     bgImage: '/bg/us.jpg',
     bgPosition: 'right center',
     bgOpacity: 0.78,
-    stagePosition: '72% 18%',
-    stageScale: 1.12,
+    stagePosition: '76% 42%',
+    stageScale: 1.02,
   },
   ARG: {
     key: 'ARG',
@@ -66,8 +66,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     bgImage: '/bg/arg.jpg',
     bgPosition: 'right center',
     bgOpacity: 0.78,
-    stagePosition: '70% 26%',
-    stageScale: 1.12,
+    stagePosition: '74% 46%',
+    stageScale: 1.02,
   },
   BR: {
     key: 'BR',
@@ -84,8 +84,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     bgImage: '/bg/br.jpg',
     bgPosition: 'right center',
     bgOpacity: 0.8,
-    stagePosition: '72% 20%',
-    stageScale: 1.14,
+    stagePosition: '76% 42%',
+    stageScale: 1.03,
   },
   MEX: {
     key: 'MEX',
@@ -102,8 +102,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     bgImage: '/bg/mex.jpg',
     bgPosition: 'right center',
     bgOpacity: 0.8,
-    stagePosition: '72% 44%',
-    stageScale: 1.14,
+    stagePosition: '74% 50%',
+    stageScale: 1.04,
   },
 };
 
