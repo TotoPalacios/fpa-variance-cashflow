@@ -3,8 +3,8 @@
 :root {
   --bg-obsidian: #050507;
   --bg-obsidian-soft: #08080a;
-  --accent: #e2211c;
-  --accent-deep: #c81d18;
+  --accent: #c81d18;
+  --accent-deep: #991512;
   --glow-rgb: 200, 29, 24;
   --emerald: #34d399;
   --rose-unfavorable: #f43f5e;
@@ -31,12 +31,14 @@
 
 /* borderless liquid-glass kpi surface: strictly no border, outline, or bright corner */
 .liquid-glass {
-  background: linear-gradient(
-    225deg,
-    rgba(255, 255, 255, 0.09) 0%,
-    rgba(255, 255, 255, 0.025) 45%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  background:
+    linear-gradient(
+      225deg,
+      rgba(255, 255, 255, 0.085) 0%,
+      rgba(255, 255, 255, 0.022) 45%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    rgba(6, 6, 9, 0.72);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: none;
@@ -48,12 +50,14 @@
 }
 
 .liquid-glass:hover {
-  background: linear-gradient(
-    225deg,
-    rgba(255, 255, 255, 0.12) 0%,
-    rgba(255, 255, 255, 0.035) 48%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  background:
+    linear-gradient(
+      225deg,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.032) 48%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    rgba(6, 6, 9, 0.78);
 }
 
 .cockpit-pill {

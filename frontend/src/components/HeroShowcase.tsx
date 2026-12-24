@@ -1,11 +1,16 @@
 import { ArrowDownRight, ArrowRight } from 'lucide-react';
 import { formatPct, formatSci, formatSignedPct, formatUsdCompact } from '../lib/format';
-import type { RegionTheme } from '../lib/regions';
-import type { ForecastResponse } from '../lib/types';
+import { regionShortLabel, type RegionTheme } from '../lib/regions';
+import type { ForecastResponse, RegionOption } from '../lib/types';
 import { LiquidKpiCard } from './LiquidKpiCard';
+import { RegionBlueprintBackdrop } from './RegionBlueprintBackdrop';
 
 interface HeroShowcaseProps {
   theme: RegionTheme;
+  regions: RegionOption[];
+  selectedCurrencies: string[];
+  onSelectAllRegions: () => void;
+  onSelectSingleCurrency: (currency: string) => void;
   baseForecast: ForecastResponse | null;
   gaapPassed: boolean;
   gaapResidual: number;
@@ -23,7 +28,7 @@ function FramelessTrendPreview({
 }) {
   const rows = forecast?.monthly_statement ?? [];
   if (rows.length < 2) {
-    return <div className="h-56 w-full" />;
+    return <div className="h-36 w-full max-w-[440px]" />;
   }
 
   const values = rows.map((r) => r.ending_cash_usd);
@@ -31,11 +36,11 @@ function FramelessTrendPreview({
   const maxVal = Math.max(...values);
   const span = Math.max(maxVal - minVal, 1);
 
-  const w = 460;
-  const h = 210;
-  const padX = 16;
-  const padTop = 26;
-  const padBottom = 34;
+  const w = 440;
+  const h = 152;
+  const padX = 10;
+  const padTop = 20;
+  const padBottom = 28;
 
   const pts = values.map((v, idx) => {
     const x = padX + (idx / (values.length - 1)) * (w - padX * 2);
@@ -57,8 +62,8 @@ function FramelessTrendPreview({
   const areaD = `${lineD} L ${last.x.toFixed(1)} ${h - padBottom} L ${pts[0].x.toFixed(1)} ${h - padBottom} Z`;
 
   return (
-    <div className="relative w-full max-w-[480px] lg:ml-auto">
-      <div className="font-mono-num mb-2 flex items-center justify-between text-[11px] text-zinc-500">
+    <div className="relative w-full max-w-[440px]">
+      <div className="font-mono-num mb-1.5 flex items-center justify-between text-[11px] text-zinc-500">
         <span>BASE CASH TRAJECTORY ({rows.length}M)</span>
         <span className="text-zinc-300">
           {formatUsdCompact(values[0])} -&gt; {formatUsdCompact(values[values.length - 1])}
@@ -106,14 +111,14 @@ function FramelessTrendPreview({
         <circle
           cx={last.x}
           cy={last.y}
-          r={10}
+          r={9}
           fill={`rgba(${glowRgb}, 0.28)`}
           className="accent-transition"
         />
         <circle
           cx={last.x}
           cy={last.y}
-          r={4}
+          r={3.5}
           fill={accent}
           filter="url(#heroDotGlow)"
           className="accent-transition"
@@ -122,7 +127,7 @@ function FramelessTrendPreview({
         {/* quiet axis endpoints */}
         <text
           x={pts[0].x}
-          y={h - 12}
+          y={h - 8}
           fill="rgba(161,161,170,0.65)"
           fontSize="10"
           fontFamily="JetBrains Mono, monospace"
@@ -131,7 +136,7 @@ function FramelessTrendPreview({
         </text>
         <text
           x={last.x}
-          y={h - 12}
+          y={h - 8}
           textAnchor="end"
           fill="rgba(228,228,231,0.85)"
           fontSize="10"
@@ -146,6 +151,10 @@ function FramelessTrendPreview({
 
 export function HeroShowcase({
   theme,
+  regions,
+  selectedCurrencies,
+  onSelectAllRegions,
+  onSelectSingleCurrency,
   baseForecast,
   gaapPassed,
   gaapResidual,
@@ -153,15 +162,18 @@ export function HeroShowcase({
 }: HeroShowcaseProps) {
   const kpis = baseForecast?.kpis;
   const horizon = kpis?.horizon_months ?? 18;
+  const isAllRegions = regions.length > 0 && selectedCurrencies.length === regions.length;
 
   const scrollToCockpit = () => {
     document.getElementById('cockpit')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
-    <section className="relative z-10 flex min-h-screen flex-col justify-between px-6 pt-5 pb-10 sm:px-10 lg:px-16">
-      {/* ultra-minimal transparent top bar */}
-      <header className="mx-auto flex w-full max-w-[1380px] items-center justify-between gap-4">
+    <section className="relative z-10 flex min-h-screen flex-col justify-between overflow-hidden bg-[#050507] pl-5 pr-5 pt-5 pb-10 sm:pl-8 sm:pr-8 lg:pl-10 lg:pr-12 xl:pl-12 xl:pr-14">
+      <RegionBlueprintBackdrop theme={theme} />
+
+      {/* ultra-minimal transparent top bar aligned cleanly to the left */}
+      <header className="relative z-10 flex w-full max-w-[1440px] items-center justify-between gap-4">
         <div className="flex items-center gap-8">
           <a
             href="#top"
@@ -222,26 +234,66 @@ export function HeroShowcase({
         </div>
       </header>
 
-      {/* main hero split: editorial left + frameless live trend preview right */}
-      <div className="mx-auto my-auto grid w-full max-w-[1380px] grid-cols-1 items-center gap-12 py-14 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <div className="font-mono-num flex items-center gap-2.5 text-[11px] tracking-[0.2em] uppercase text-zinc-400">
-            <span
-              className="accent-transition h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: theme.accent }}
-            />
-            <span>{theme.eyebrow}</span>
+      {/* left-anchored editorial column leaving the right half clear for landmark artwork */}
+      <div className="relative z-10 my-auto w-full max-w-[1440px] py-10 lg:py-12">
+        <div className="w-full max-w-[540px] lg:max-w-[46%]">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="font-mono-num flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-zinc-400">
+              <span
+                className="accent-transition h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: theme.accent }}
+              />
+              <span>{theme.eyebrow}</span>
+            </div>
+
+            {/* quiet region switcher pills directly in hero to preview live currency backdrops */}
+            {regions.length > 0 && (
+              <div className="cockpit-pill inline-flex items-center gap-0.5 rounded-full p-0.5">
+                <button
+                  type="button"
+                  onClick={onSelectAllRegions}
+                  className={`font-mono-num cursor-pointer rounded-full px-2.5 py-0.5 text-[10px] transition-colors ${
+                    isAllRegions
+                      ? 'bg-white/14 text-zinc-50'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  All
+                </button>
+                {regions.map((opt) => {
+                  const isSingle =
+                    selectedCurrencies.length === 1 && selectedCurrencies[0] === opt.currency;
+                  return (
+                    <button
+                      key={opt.currency}
+                      type="button"
+                      onClick={() => onSelectSingleCurrency(opt.currency)}
+                      className={`font-mono-num cursor-pointer rounded-full px-2.5 py-0.5 text-[10px] transition-colors ${
+                        isSingle ? 'font-medium' : 'text-zinc-400 hover:text-zinc-100'
+                      }`}
+                      style={
+                        isSingle
+                          ? { backgroundColor: theme.accent, color: theme.accentText }
+                          : undefined
+                      }
+                    >
+                      {regionShortLabel(opt)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <h1 className="mt-4 text-4xl font-semibold tracking-[-0.03em] text-zinc-50 sm:text-5xl lg:text-6xl">
             Variance &amp; Cash Flow
           </h1>
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+          <p className="mt-3.5 max-w-md text-sm leading-relaxed text-zinc-400 sm:text-base">
             Exact PVM + FX decomposition, US GAAP statements, and 5,000-path Cholesky Monte Carlo.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-5">
+          <div className="mt-7 flex flex-wrap items-center gap-5">
             <button
               type="button"
               onClick={scrollToCockpit}
@@ -259,19 +311,20 @@ export function HeroShowcase({
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-        </div>
 
-        <div className="lg:col-span-5">
-          <FramelessTrendPreview
-            forecast={baseForecast}
-            accent={theme.accent}
-            glowRgb={theme.glowRgb}
-          />
+          {/* compact live cash trajectory tucked inside the left column */}
+          <div className="mt-8">
+            <FramelessTrendPreview
+              forecast={baseForecast}
+              accent={theme.accent}
+              glowRgb={theme.glowRgb}
+            />
+          </div>
         </div>
       </div>
 
-      {/* bottom row: 4 borderless liquid-glass kpi metrics from live base forecast */}
-      <div className="mx-auto grid w-full max-w-[1380px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* bottom row: 4 borderless liquid-glass kpi metrics aligned left */}
+      <div className="relative z-10 grid w-full max-w-[1260px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <LiquidKpiCard
           label={`${horizon}M Forecast Revenue`}
           value={kpis ? formatUsdCompact(kpis.cumulative_revenue_usd) : '...'}

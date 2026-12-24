@@ -10,8 +10,14 @@ export interface RegionTheme {
   telemetry: string;
   accent: string;
   accentDeep: string;
+  accentText: string;
   glowRgb: string;
+  ambientSecondaryRgb?: string;
   strokeColor: string;
+  bgImage?: string;
+  bgPosition?: string;
+  bgOpacity?: number;
+  vignettePosition?: string;
 }
 
 export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
@@ -21,10 +27,11 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'Global Consolidated',
     eyebrow: 'USD CONSOLIDATED',
     telemetry: 'GLOBAL / USD · Consolidated',
-    accent: '#E2211C',
-    accentDeep: '#C81D18',
+    accent: '#C81D18',
+    accentDeep: '#991512',
+    accentText: '#FAFAFA',
     glowRgb: '200, 29, 24',
-    strokeColor: '#E2211C',
+    strokeColor: '#C81D18',
   },
   US: {
     key: 'US',
@@ -32,10 +39,16 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'United States',
     eyebrow: 'UNITED STATES · USD',
     telemetry: 'NYC / USD · 40.69°N 74.04°W',
-    accent: '#38BDF8',
-    accentDeep: '#0284C7',
-    glowRgb: '56, 189, 248',
-    strokeColor: '#38BDF8',
+    accent: '#B31942',
+    accentDeep: '#0A3161',
+    accentText: '#FAFAFA',
+    glowRgb: '10, 49, 97',
+    ambientSecondaryRgb: '179, 25, 66',
+    strokeColor: '#FFFFFF',
+    bgImage: '/bg/us.jpg',
+    bgPosition: 'right center',
+    bgOpacity: 0.78,
+    vignettePosition: '66% 24%',
   },
   ARG: {
     key: 'ARG',
@@ -43,10 +56,15 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'Argentina',
     eyebrow: 'ARGENTINA · ARS TO USD',
     telemetry: 'BA / ARS · 34.60°S 58.38°W',
-    accent: '#7DD3FC',
-    accentDeep: '#60A5FA',
-    glowRgb: '96, 165, 250',
-    strokeColor: '#7DD3FC',
+    accent: '#74ACDF',
+    accentDeep: '#4B86BD',
+    accentText: '#050507',
+    glowRgb: '116, 172, 223',
+    strokeColor: '#FFFFFF',
+    bgImage: '/bg/arg.jpg',
+    bgPosition: 'right center',
+    bgOpacity: 0.78,
+    vignettePosition: '64% 30%',
   },
   BR: {
     key: 'BR',
@@ -54,10 +72,16 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'Brazil',
     eyebrow: 'BRAZIL · BRL TO USD',
     telemetry: 'RIO / BRL · 22.95°S 43.21°W',
-    accent: '#10B981',
-    accentDeep: '#059669',
-    glowRgb: '16, 185, 129',
-    strokeColor: '#10B981',
+    accent: '#009739',
+    accentDeep: '#006B28',
+    accentText: '#FAFAFA',
+    glowRgb: '0, 151, 57',
+    ambientSecondaryRgb: '254, 221, 0',
+    strokeColor: '#FEDD00',
+    bgImage: '/bg/br.jpg',
+    bgPosition: 'right center',
+    bgOpacity: 0.8,
+    vignettePosition: '67% 26%',
   },
   MEX: {
     key: 'MEX',
@@ -65,14 +89,24 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'Mexico',
     eyebrow: 'MEXICO · MXN TO USD',
     telemetry: 'MEX / MXN · 20.68°N 88.57°W',
-    accent: '#D97706',
-    accentDeep: '#C2410C',
-    glowRgb: '217, 119, 6',
-    strokeColor: '#D97706',
+    accent: '#CE1126',
+    accentDeep: '#006847',
+    accentText: '#FAFAFA',
+    glowRgb: '0, 104, 71',
+    ambientSecondaryRgb: '206, 17, 38',
+    strokeColor: '#FFFFFF',
+    bgImage: '/bg/mex.jpg',
+    bgPosition: 'right center',
+    bgOpacity: 0.8,
+    vignettePosition: '66% 42%',
   },
 };
 
-/* match warehouse region or currency flexibly by iso code or name */
+export const REGION_BG_IMAGES: string[] = Object.values(REGION_THEMES)
+  .map((t) => t.bgImage)
+  .filter((src): src is string => Boolean(src));
+
+// match warehouse region or currency flexibly by iso code or name
 export function matchRegionThemeKey(region?: string, currency?: string): RegionThemeKey {
   const tokens = `${region ?? ''} ${currency ?? ''}`.toUpperCase();
   if (tokens.includes('USD') || tokens.includes('UNITED STATES') || /\bUS\b/.test(tokens)) {
