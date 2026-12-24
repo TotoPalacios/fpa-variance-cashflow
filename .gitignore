@@ -28,3 +28,4 @@ Thumbs.db
 # frontend build and dependencies
 frontend/node_modules/
 frontend/dist/
+frontend/*.tsbuildinfo
