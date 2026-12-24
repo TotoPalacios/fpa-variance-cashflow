@@ -386,7 +386,13 @@ export function ExecutiveCockpitView({
   const latestRevRow = monthly.length ? monthly[monthly.length - 1] : null;
   const lastIdx = Math.max(monthly.length - 1, 0);
 
-  const maskCss = `linear-gradient(to right, transparent 0%, rgba(0,0,0,0.22) ${cfg.maskLeftTransparentPct}%, rgba(0,0,0,0.88) ${cfg.maskLeftSolidPct}%, rgba(0,0,0,1) 74%), linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 12%, rgba(0,0,0,1) 26%, rgba(0,0,0,1) 90%, rgba(0,0,0,0.35) 100%)`;
+  // multi-stop smoothstep perimeter mask eliminating hard edges and mach banding
+  const t1 = Math.max(4, Math.round(cfg.maskLeftTransparentPct * 0.5));
+  const t2 = cfg.maskLeftTransparentPct;
+  const t3 = Math.round((cfg.maskLeftTransparentPct + cfg.maskLeftSolidPct) * 0.45);
+  const t4 = Math.round((cfg.maskLeftTransparentPct + cfg.maskLeftSolidPct) * 0.72);
+  const t5 = cfg.maskLeftSolidPct;
+  const maskCss = `linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.04) 4%, rgba(0,0,0,0.16) 9%, rgba(0,0,0,0.42) 15%, rgba(0,0,0,0.76) 21%, rgba(0,0,0,1) 26%, rgba(0,0,0,1) 88%, rgba(0,0,0,0.65) 95%, rgba(0,0,0,0) 100%), linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.05) ${t1}%, rgba(0,0,0,0.18) ${t2}%, rgba(0,0,0,0.45) ${t3}%, rgba(0,0,0,0.78) ${t4}%, rgba(0,0,0,1) ${t5}%, rgba(0,0,0,1) 96%, rgba(0,0,0,0.85) 100%)`;
 
   const revSeries = monthly.map((r) => r.net_revenue_usd);
   const ebitdaSeries = monthly.map((r) => r.ebitda_usd);
@@ -401,14 +407,12 @@ export function ExecutiveCockpitView({
     <div className="relative w-full bg-[#050507]">
       {/* single-viewport widescreen 3-zone executive cockpit */}
       <div className="relative w-full overflow-x-clip lg:h-[calc(100vh-88px)] lg:min-h-[600px]">
-        {/* global ambient landmark glow behind zone 3 */}
+        {/* single unified ambient sky bloom in primary region hue (no competing secondary wash) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0"
+          className="pointer-events-none absolute -top-24 right-0 bottom-0 left-0 z-0"
           style={{
-            background: theme.ambientSecondaryRgb
-              ? `radial-gradient(ellipse 46% 68% at 84% 48%, rgba(${theme.glowRgb}, 0.24) 0%, rgba(${theme.glowRgb}, 0.08) 44%, rgba(5,5,7,0) 76%), radial-gradient(ellipse 28% 36% at 84% 22%, rgba(${theme.ambientSecondaryRgb}, 0.12) 0%, rgba(5,5,7,0) 68%)`
-              : `radial-gradient(ellipse 48% 70% at 84% 48%, rgba(${theme.glowRgb}, 0.22) 0%, rgba(${theme.glowRgb}, 0.07) 44%, rgba(5,5,7,0) 76%)`,
+            background: `radial-gradient(ellipse 56% 78% at 80% 48%, rgba(${theme.glowRgb}, 0.11) 0%, rgba(${theme.glowRgb}, 0.04) 48%, rgba(5, 5, 7, 0) 80%)`,
             transition: reducedMotion ? 'none' : 'background 500ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         />
