@@ -24,3 +24,7 @@ data/*.duckdb.wal
 Thumbs.db
 .vscode/
 .idea/
+
+# frontend build and dependencies
+frontend/node_modules/
+frontend/dist/
