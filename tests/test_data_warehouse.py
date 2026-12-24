@@ -29,7 +29,7 @@ def test_grain_dimensions_and_regional_ticket_baselines(budget_df: pd.DataFrame)
     expected_rows = MONTHS_HISTORY * len(BUSINESS_LINES) * len(REGION_CONFIGS)
     assert len(budget_df) == expected_rows
     assert set(budget_df["business_line"]) == set(BUSINESS_LINES)
-    assert set(budget_df["currency"]) == {"USD", "BRL", "MXN"}
+    assert set(budget_df["currency"]) == {"USD", "BRL", "MXN", "ARS"}
 
     # verify implied usd ticket stays close to baseline across all regions (no stale fx leak)
     implied_usd = budget_df["avg_ticket_local"] / budget_df["fx_rate_local_per_usd"]
@@ -71,6 +71,6 @@ def test_warehouse_marts_zero_nan_or_inf(warehouse: FPAWarehouse) -> None:
         "mart_consolidated_monthly": 0,
         "mart_driver_kpis": 0,
     }
-    assert len(warehouse.get_monthly_grain()) == 216
+    assert len(warehouse.get_monthly_grain()) == 288
     assert len(warehouse.get_consolidated_monthly()) == 24
-    assert len(warehouse.get_driver_kpis()) == 216
+    assert len(warehouse.get_driver_kpis()) == 288

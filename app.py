@@ -291,7 +291,7 @@ def main() -> None:
             min_value=-20.0,
             max_value=25.0,
             step=1.0,
-            help="Positive shock weakens local currencies (BRL/MXN) vs USD.",
+            help="Positive shock weakens local currencies (BRL/MXN/ARS) vs USD.",
             key="fx_shock_pct",
         )
 

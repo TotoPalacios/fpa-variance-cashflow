@@ -17,6 +17,13 @@ REGION_CONFIGS = (
     {"region": "US", "currency": "USD", "base_fx": 1.0, "fx_vol": 0.0, "tax_rate": 0.21},
     {"region": "Brazil", "currency": "BRL", "base_fx": 5.15, "fx_vol": 0.035, "tax_rate": 0.34},
     {"region": "Mexico", "currency": "MXN", "base_fx": 17.50, "fx_vol": 0.025, "tax_rate": 0.30},
+    {
+        "region": "Argentina",
+        "currency": "ARS",
+        "base_fx": 1050.0,
+        "fx_vol": 0.055,
+        "tax_rate": 0.35,
+    },
 )
 
 
@@ -99,6 +106,7 @@ REGION_SCALE: dict[str, float] = {
     "US": 1.00,
     "Brazil": 0.62,
     "Mexico": 0.38,
+    "Argentina": 0.25,
 }
 
 

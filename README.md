@@ -18,7 +18,7 @@ app.py                          -> 5-tab Streamlit dashboard with live reconcili
 
 ### Synthetic Dataset Grain
 - **Horizon**: 24 historical months (`2025-01` through `2026-12`), deterministic with `DEFAULT_SEED = 42`.
-- **Dimensions**: 3 business lines (`Marketplace`, `Payments`, `Merchant Services`) x 3 regions/currencies (`US/USD`, `Brazil/BRL`, `Mexico/MXN`) = 216 rows per scenario (`actuals.parquet` and `budget.parquet`).
+- **Dimensions**: 3 business lines (`Marketplace`, `Payments`, `Merchant Services`) x 4 regions/currencies (`US/USD`, `Brazil/BRL`, `Mexico/MXN`, `Argentina/ARS`) = 288 rows per scenario (`actuals.parquet` and `budget.parquet`).
 - **Warehouse Marts**:
   - `mart_monthly_grain`: grain-level actual vs budget join across drivers and P&L lines.
   - `mart_consolidated_monthly`: monthly consolidated USD P&L across all segments and currencies.
@@ -27,7 +27,7 @@ app.py                          -> 5-tab Streamlit dashboard with live reconcili
 ## Mathematical & Accounting Methodology
 
 ### 1. Exact PVM + FX Variance Bridge
-For each grain $i$ within month $t$, let $q$ be transaction volume, $p$ be unit price or unit gross profit in local currency, and $e = 1 / \text{FX}_{\text{local/USD}}$ be the USD-per-local translation rate. With monthly volume totals $Q_{\text{tot},b} = \sum_i q_{ib}$, $Q_{\text{tot},a} = \sum_i q_{ia}$, budget share $s_{ib} = q_{ib} / Q_{\text{tot},b}$, and mix-neutral volume $\tilde{q}_i = Q_{\text{tot},a} \cdot s_{ib}$:
+For each grain `i` within month `t`, let `q` be transaction volume, `p` be unit price or unit gross profit in local currency, and `e = 1 / fx_local_per_usd` be the USD-per-local translation rate. With monthly volume totals `Q_tot_b = sum_i(q_ib)` and `Q_tot_a = sum_i(q_ia)`, budget share `s_ib = q_ib / Q_tot_b`, and mix-neutral volume `q_tilde_i = Q_tot_a * s_ib`:
 
 ```text
 Budget_i            = q_ib * p_ib * e_ib
