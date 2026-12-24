@@ -406,7 +406,7 @@ export default function App() {
         className="relative z-10 min-h-screen bg-[#050507] pb-24"
       >
         {/* compact sticky translucent top bar */}
-        <div className="sticky top-0 z-30 bg-[#050507]/82 backdrop-blur-xl">
+        <div className="sticky top-0 z-30 border-b border-white/[0.05] bg-[#0A0A0E]/74 backdrop-blur-2xl">
           <div className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6 lg:px-8">
             {/* 5 cockpit tabs */}
             <nav className="flex items-center gap-1 overflow-x-auto sm:gap-2">
@@ -654,7 +654,7 @@ export default function App() {
                   onClick={() => setSelectedCurrencies(allCurrencies)}
                   className={`font-mono-num cursor-pointer rounded-full px-2.5 py-1 text-[11px] transition-colors ${
                     isAllRegionsSelected
-                      ? 'bg-white/14 text-zinc-50'
+                      ? 'bg-white/[0.14] font-medium text-white'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -728,7 +728,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* base / upside / downside segmented switch */}
+              {/* base / upside / downside segmented switch in crisp neutral frosted glass */}
               <div className="cockpit-pill flex items-center gap-0.5 rounded-full p-0.5">
                 {(['Base', 'Upside', 'Downside'] as const).map((preset) => {
                   const isActive = activePreset === preset;
@@ -739,7 +739,7 @@ export default function App() {
                       onClick={() => handleSelectPreset(preset)}
                       className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] transition-colors ${
                         isActive
-                          ? 'bg-white/14 text-zinc-50'
+                          ? 'bg-white/[0.13] font-medium text-white'
                           : 'text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -793,8 +793,10 @@ export default function App() {
               <CockpitStageLayout
                 theme={theme}
                 kpiContent={
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-6">
                     <LiquidKpiCard
+                      featured
+                      className="sm:col-span-3"
                       label="Net Revenue (USD)"
                       value={execData?.kpis ? formatUsdCompact(execData.kpis.net_revenue_usd) : '...'}
                       delta={
@@ -809,6 +811,19 @@ export default function App() {
                       }
                     />
                     <LiquidKpiCard
+                      featured
+                      className="sm:col-span-3"
+                      label="EBITDA"
+                      value={execData?.kpis ? formatUsdCompact(execData.kpis.ebitda_usd) : '...'}
+                      delta={
+                        execData?.kpis
+                          ? `${formatPct(execData.kpis.ebitda_margin_pct)} Margin`
+                          : undefined
+                      }
+                      deltaTone="positive"
+                    />
+                    <LiquidKpiCard
+                      className="sm:col-span-2"
                       label="Gross Profit"
                       value={
                         execData?.kpis ? formatUsdCompact(execData.kpis.gross_profit_usd) : '...'
@@ -821,16 +836,7 @@ export default function App() {
                       deltaTone="neutral"
                     />
                     <LiquidKpiCard
-                      label="EBITDA"
-                      value={execData?.kpis ? formatUsdCompact(execData.kpis.ebitda_usd) : '...'}
-                      delta={
-                        execData?.kpis
-                          ? `${formatPct(execData.kpis.ebitda_margin_pct)} Margin`
-                          : undefined
-                      }
-                      deltaTone="positive"
-                    />
-                    <LiquidKpiCard
+                      className="sm:col-span-2"
                       label="Free Cash Flow"
                       value={execData?.kpis ? formatUsdCompact(execData.kpis.fcf_usd) : '...'}
                       delta={
@@ -841,6 +847,7 @@ export default function App() {
                       deltaTone="neutral"
                     />
                     <LiquidKpiCard
+                      className="sm:col-span-2"
                       label="Ending Cash"
                       value={execData?.kpis ? formatUsdCompact(execData.kpis.ending_cash_usd) : '...'}
                       sublabel="GAAP roll-forward"
@@ -850,8 +857,18 @@ export default function App() {
               >
                 <div className="space-y-10">
                   {/* cadence toggle + synchronized split p&l chart */}
-                  <div>
-                    <div className="mb-4 flex items-center justify-between">
+                  <SplitPnlChart
+                    data={
+                      execCadence === 'monthly'
+                        ? (execData?.monthly_statements ?? [])
+                        : (execData?.quarterly_statements ?? [])
+                    }
+                    xKey={execCadence === 'monthly' ? 'period' : 'quarter'}
+                    accent={theme.accent}
+                    glowRgb={theme.glowRgb}
+                    syncId="exec-split"
+                    title={`${execCadence === 'monthly' ? 'Monthly' : 'Quarterly'} Consolidated P&L & Cash Flow (USD)`}
+                    headerLeft={
                       <div className="cockpit-pill inline-flex rounded-full p-0.5">
                         {(['monthly', 'quarterly'] as const).map((c) => (
                           <button
@@ -860,7 +877,7 @@ export default function App() {
                             onClick={() => setExecCadence(c)}
                             className={`cursor-pointer rounded-full px-3 py-1 text-[11px] capitalize transition-colors ${
                               execCadence === c
-                                ? 'bg-white/14 text-zinc-50'
+                                ? 'bg-white/[0.13] font-medium text-white'
                                 : 'text-zinc-400 hover:text-zinc-200'
                             }`}
                           >
@@ -868,7 +885,8 @@ export default function App() {
                           </button>
                         ))}
                       </div>
-
+                    }
+                    headerRight={
                       <button
                         type="button"
                         onClick={() => {
@@ -878,26 +896,13 @@ export default function App() {
                               : (execData?.quarterly_statements ?? []);
                           downloadCsv(rows, `gaap_statement_${execCadence}.csv`);
                         }}
-                        className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-300"
+                        className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-200"
                       >
                         <Download className="h-3 w-3" />
                         Export CSV
                       </button>
-                    </div>
-
-                    <SplitPnlChart
-                      data={
-                        execCadence === 'monthly'
-                          ? (execData?.monthly_statements ?? [])
-                          : (execData?.quarterly_statements ?? [])
-                      }
-                      xKey={execCadence === 'monthly' ? 'period' : 'quarter'}
-                      accent={theme.accent}
-                      glowRgb={theme.glowRgb}
-                      syncId="exec-split"
-                      title={`${execCadence === 'monthly' ? 'Monthly' : 'Quarterly'} Consolidated P&L & Cash Flow (USD)`}
-                    />
-                  </div>
+                    }
+                  />
 
                   {/* statement table */}
                   <div className="overflow-x-auto">
@@ -1224,35 +1229,6 @@ export default function App() {
                 }
               >
                 <div className="space-y-10">
-                  <div className="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadCsv(
-                          forecastData?.monthly_statement ?? [],
-                          'driver_forecast_monthly.csv',
-                        )
-                      }
-                      className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-300"
-                    >
-                      <Download className="h-3 w-3" />
-                      Forecast CSV
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadCsv(
-                          forecastData?.scenario_comparison ?? [],
-                          'scenario_comparison.csv',
-                        )
-                      }
-                      className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-300"
-                    >
-                      <Download className="h-3 w-3" />
-                      Scenarios CSV
-                    </button>
-                  </div>
-
                   <SplitPnlChart
                     data={forecastData?.monthly_statement ?? []}
                     xKey="period"
@@ -1260,6 +1236,36 @@ export default function App() {
                     glowRgb={theme.glowRgb}
                     syncId="forecast-split"
                     title={`Driver-Based Forecast (${assumptions.horizon_months} Months) - P&L & Cash Flow`}
+                    headerRight={
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadCsv(
+                              forecastData?.monthly_statement ?? [],
+                              'driver_forecast_monthly.csv',
+                            )
+                          }
+                          className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-200"
+                        >
+                          <Download className="h-3 w-3" />
+                          Forecast CSV
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadCsv(
+                              forecastData?.scenario_comparison ?? [],
+                              'scenario_comparison.csv',
+                            )
+                          }
+                          className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-200"
+                        >
+                          <Download className="h-3 w-3" />
+                          Scenarios CSV
+                        </button>
+                      </div>
+                    }
                   />
 
                   <ScenarioComparisonChart
@@ -1279,29 +1285,36 @@ export default function App() {
                 theme={theme}
                 kpiContent={
                   mcData?.summary ? (
-                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-6">
                       <LiquidKpiCard
-                        label="P10 Ending Cash"
-                        value={formatUsdCompact(mcData.summary.p10_ending_cash_usd)}
-                        sublabel="downside tail"
-                      />
-                      <LiquidKpiCard
+                        featured
+                        className="sm:col-span-3"
                         label="P50 Ending Cash"
                         value={formatUsdCompact(mcData.summary.p50_ending_cash_usd)}
                         sublabel="median path"
                       />
                       <LiquidKpiCard
+                        featured
+                        className="sm:col-span-3"
+                        label="P10 Minimum Cash"
+                        value={formatUsdCompact(mcData.summary.p10_min_cash_usd)}
+                        sublabel={`${mcPaths.toLocaleString('en-US')} paths`}
+                      />
+                      <LiquidKpiCard
+                        className="sm:col-span-2"
+                        label="P10 Ending Cash"
+                        value={formatUsdCompact(mcData.summary.p10_ending_cash_usd)}
+                        sublabel="downside tail"
+                      />
+                      <LiquidKpiCard
+                        className="sm:col-span-2"
                         label="P90 Ending Cash"
                         value={formatUsdCompact(mcData.summary.p90_ending_cash_usd)}
                         deltaTone="positive"
                         sublabel="upside tail"
                       />
                       <LiquidKpiCard
-                        label="P10 Minimum Cash"
-                        value={formatUsdCompact(mcData.summary.p10_min_cash_usd)}
-                        sublabel={`${mcPaths.toLocaleString('en-US')} paths`}
-                      />
-                      <LiquidKpiCard
+                        className="sm:col-span-2"
                         label="Prob. Negative Cash"
                         value={formatPct(mcData.summary.prob_negative_cash)}
                         delta={`P10 Runway ${mcData.summary.p10_runway_months.toFixed(0)}M`}
@@ -1412,29 +1425,36 @@ export default function App() {
                 theme={theme}
                 kpiContent={
                   unitData?.kpis ? (
-                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-6">
                       <LiquidKpiCard
+                        featured
+                        className="sm:col-span-3"
                         label={`Active Users (${unitData.latest_period ?? ''})`}
                         value={unitData.kpis.active_users.toLocaleString('en-US', {
                           maximumFractionDigits: 0,
                         })}
                       />
                       <LiquidKpiCard
+                        featured
+                        className="sm:col-span-3"
+                        label="Weighted LTV / CAC"
+                        value={`${unitData.kpis.weighted_ltv_to_cac.toFixed(2)}x`}
+                        deltaTone="positive"
+                      />
+                      <LiquidKpiCard
+                        className="sm:col-span-2"
                         label="Weighted ARPU"
                         value={`$${unitData.kpis.weighted_arpu_usd.toFixed(2)}`}
                       />
                       <LiquidKpiCard
+                        className="sm:col-span-2"
                         label="Weighted Take Rate"
                         value={formatPct(unitData.kpis.weighted_take_rate, 2)}
                       />
                       <LiquidKpiCard
+                        className="sm:col-span-2"
                         label="Weighted Churn"
                         value={formatPct(unitData.kpis.weighted_churn_rate, 2)}
-                      />
-                      <LiquidKpiCard
-                        label="Weighted LTV / CAC"
-                        value={`${unitData.kpis.weighted_ltv_to_cac.toFixed(2)}x`}
-                        deltaTone="positive"
                       />
                     </div>
                   ) : null

@@ -18,10 +18,11 @@ interface CockpitStageLayoutProps {
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const VIGNETTE_MASK =
-  'radial-gradient(ellipse at center, black 38%, rgba(0, 0, 0, 0.65) 60%, transparent 92%)';
+// composite radial + vertical linear mask so every edge and building base dissolves smoothly
+const FEATHERED_LANDMARK_MASK =
+  'radial-gradient(ellipse 68% 66% at 54% 46%, rgba(0, 0, 0, 1) 24%, rgba(0, 0, 0, 0.52) 56%, rgba(0, 0, 0, 0) 90%), linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 1) 14%, rgba(0, 0, 0, 1) 66%, rgba(0, 0, 0, 0) 96%)';
 
-function CircularLandmarkVignette({
+function FeatheredLandmarkStage({
   theme,
   reducedMotion,
 }: {
@@ -29,105 +30,76 @@ function CircularLandmarkVignette({
   reducedMotion: boolean;
 }) {
   return (
-    <div className="hidden lg:flex lg:flex-col lg:items-center lg:justify-center">
-      <div className="relative flex h-[290px] w-full max-w-[440px] items-center justify-center xl:h-[320px]">
-        {/* soft currency-tinted radial ambient glow behind the circular vignette */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background: theme.ambientSecondaryRgb
-              ? `radial-gradient(ellipse 68% 68% at 50% 48%, rgba(${theme.glowRgb}, 0.28) 0%, rgba(${theme.glowRgb}, 0.08) 46%, rgba(5, 5, 7, 0) 76%), radial-gradient(ellipse 36% 36% at 56% 32%, rgba(${theme.ambientSecondaryRgb}, 0.10) 0%, rgba(5, 5, 7, 0) 68%)`
-              : `radial-gradient(ellipse 68% 68% at 50% 48%, rgba(${theme.glowRgb}, 0.24) 0%, rgba(${theme.glowRgb}, 0.06) 46%, rgba(5, 5, 7, 0) 76%)`,
-            transition: reducedMotion ? 'none' : 'background 550ms cubic-bezier(0.22, 1, 0.36, 1)',
-          }}
-        />
-
-        {/* circular radial-masked landmark stage with smooth currency switch animation */}
-        <div
-          className="relative h-full w-full overflow-hidden"
-          style={{
-            maskImage: VIGNETTE_MASK,
-            WebkitMaskImage: VIGNETTE_MASK,
-          }}
-        >
-          <AnimatePresence mode="wait">
-            {theme.bgImage ? (
-              <motion.div
-                key={theme.key}
-                className="h-full w-full will-change-transform"
-                initial={
-                  reducedMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, scale: 1.04 }
-                }
-                animate={
-                  reducedMotion
-                    ? { opacity: 1 }
-                    : { opacity: 1, scale: 1 }
-                }
-                exit={
-                  reducedMotion
-                    ? { opacity: 0, transition: { duration: 0.2 } }
-                    : {
-                        opacity: 0,
-                        scale: 1.02,
-                        filter: 'blur(4px)',
-                        transition: { duration: 0.24, ease: [0.4, 0, 1, 1] },
-                      }
-                }
-                transition={{
-                  duration: reducedMotion ? 0.22 : 0.55,
-                  ease: EASE_OUT_EXPO,
-                }}
-              >
-                <img
-                  src={theme.bgImage}
-                  alt=""
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                  style={{
-                    objectPosition: theme.vignettePosition ?? '66% 30%',
-                    mixBlendMode: 'screen',
-                    opacity: 0.88,
-                    filter: 'saturate(0.72) contrast(1.06)',
-                  }}
-                />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="GLOBAL"
-                className="relative h-full w-full"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                transition={{ duration: reducedMotion ? 0.2 : 0.5, ease: EASE_OUT_EXPO }}
+    <div className="relative hidden lg:flex lg:items-center lg:justify-center">
+      <div
+        className="relative h-[330px] w-full xl:h-[360px]"
+        style={{
+          maskImage: FEATHERED_LANDMARK_MASK,
+          WebkitMaskImage: FEATHERED_LANDMARK_MASK,
+          maskComposite: 'intersect',
+          WebkitMaskComposite: 'source-in',
+        }}
+      >
+        <AnimatePresence mode="wait">
+          {theme.bgImage ? (
+            <motion.div
+              key={theme.key}
+              className="h-full w-full"
+              style={{ mixBlendMode: 'screen' }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.04 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+              exit={
+                reducedMotion
+                  ? { opacity: 0, transition: { duration: 0.2 } }
+                  : {
+                      opacity: 0,
+                      scale: 1.02,
+                      filter: 'blur(5px)',
+                      transition: { duration: 0.26, ease: [0.4, 0, 1, 1] },
+                    }
+              }
+              transition={{
+                duration: reducedMotion ? 0.22 : 0.58,
+                ease: EASE_OUT_EXPO,
+              }}
+            >
+              <img
+                src={theme.bgImage}
+                alt=""
+                decoding="async"
+                className="h-full w-full object-cover"
                 style={{
-                  backgroundImage:
-                    'linear-gradient(to right, rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.055) 1px, transparent 1px)',
-                  backgroundSize: '42px 42px',
+                  objectPosition: theme.vignettePosition ?? '65% 30%',
+                  opacity: 0.94,
+                  filter: 'saturate(0.84) contrast(1.08)',
                 }}
-              >
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      'radial-gradient(circle at 50% 50%, rgba(200, 29, 24, 0.18) 0%, rgba(200, 29, 24, 0.04) 42%, transparent 72%)',
-                  }}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
-
-      {/* quiet monospace coordinate telemetry tucked cleanly beneath the vignette */}
-      <div className="font-mono-num mt-1.5 flex items-center gap-2 text-[10px] tracking-[0.14em] uppercase text-zinc-500">
-        <span
-          className="accent-transition h-1.5 w-1.5 rounded-full"
-          style={{ backgroundColor: theme.accent }}
-        />
-        <span>{theme.telemetry}</span>
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="GLOBAL"
+              className="relative h-full w-full"
+              style={{
+                mixBlendMode: 'screen',
+                backgroundImage:
+                  'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
+                backgroundSize: '40px 40px',
+              }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+              transition={{ duration: reducedMotion ? 0.2 : 0.5, ease: EASE_OUT_EXPO }}
+            >
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(circle at 55% 48%, rgba(200, 29, 24, 0.24) 0%, rgba(200, 29, 24, 0.06) 44%, transparent 74%)',
+                }}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
@@ -161,9 +133,9 @@ export function CockpitStageLayout({
   const topBlur = useTransform(smoothProgress, [0, 0.45], ['blur(0px)', 'blur(6px)']);
 
   // bottom full-width chart stage rises and pops into focus beneath the sticky nav
-  const chartOpacity = useTransform(smoothProgress, [0, 0.5], [0.76, 1]);
+  const chartOpacity = useTransform(smoothProgress, [0, 0.5], [0.8, 1]);
   const chartY = useTransform(smoothProgress, [0, 0.5], [32, 0]);
-  const chartScale = useTransform(smoothProgress, [0, 0.5], [0.955, 1]);
+  const chartScale = useTransform(smoothProgress, [0, 0.5], [0.96, 1]);
 
   // disable pointer events once top stage fades below 0.15 opacity so it never steals clicks
   useMotionValueEvent(topOpacity, 'change', (latest) => {
@@ -176,8 +148,20 @@ export function CockpitStageLayout({
 
   return (
     <div className="w-full bg-[#050507]">
-      {/* top 2-column asymmetric stage (no hard divider, ~60% kpi cards / ~40% circular landmark) */}
-      <div ref={topBandRef} className="w-full px-5 pt-6 pb-4 sm:px-6 lg:px-8">
+      {/* top 2-column asymmetric stage with unified ambient glow tying both sides together */}
+      <div ref={topBandRef} className="relative w-full overflow-hidden px-5 pt-5 pb-3 sm:px-6 lg:px-8">
+        {/* unified atmospheric glow behind monument bleeding softly toward kpi glass cards */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: theme.ambientSecondaryRgb
+              ? `radial-gradient(ellipse 52% 82% at 78% 48%, rgba(${theme.glowRgb}, 0.28) 0%, rgba(${theme.glowRgb}, 0.10) 45%, rgba(5,5,7,0) 78%), radial-gradient(ellipse 38% 68% at 28% 46%, rgba(${theme.glowRgb}, 0.14) 0%, rgba(5,5,7,0) 72%), radial-gradient(ellipse 26% 42% at 84% 26%, rgba(${theme.ambientSecondaryRgb}, 0.12) 0%, rgba(5,5,7,0) 70%)`
+              : `radial-gradient(ellipse 54% 84% at 78% 48%, rgba(${theme.glowRgb}, 0.26) 0%, rgba(${theme.glowRgb}, 0.09) 46%, rgba(5,5,7,0) 78%), radial-gradient(ellipse 40% 68% at 28% 46%, rgba(${theme.glowRgb}, 0.14) 0%, rgba(5,5,7,0) 72%)`,
+            transition: reducedMotion ? 'none' : 'background 600ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+        />
+
         <motion.div
           style={
             reducedMotion
@@ -190,17 +174,17 @@ export function CockpitStageLayout({
                   pointerEvents: topInteractive ? 'auto' : 'none',
                 }
           }
-          className="grid w-full grid-cols-1 items-center gap-8 will-change-transform lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)] lg:gap-10"
+          className="relative z-10 grid w-full grid-cols-1 items-center gap-6 will-change-transform lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,1fr)] xl:gap-8"
         >
-          {/* left column: compact liquid-glass kpi cards and context */}
+          {/* left column: flush bento liquid-glass kpi cards catching the ambient glow */}
           <div className="min-w-0">{kpiContent}</div>
 
-          {/* right column: dedicated circular landmark vignette */}
-          <CircularLandmarkVignette theme={theme} reducedMotion={reducedMotion} />
+          {/* right column: generously scaled feathered landmark stage */}
+          <FeatheredLandmarkStage theme={theme} reducedMotion={reducedMotion} />
         </motion.div>
       </div>
 
-      {/* bottom full-width chart stage over pure obsidian #050507 */}
+      {/* bottom full-width chart stage strictly over pure obsidian #050507 */}
       <motion.div
         style={
           reducedMotion
@@ -211,7 +195,7 @@ export function CockpitStageLayout({
                 scale: chartScale,
               }
         }
-        className="w-full origin-top bg-[#050507] px-5 pt-4 pb-10 will-change-transform sm:px-6 lg:px-8"
+        className="relative z-10 w-full origin-top bg-[#050507] px-5 pt-4 pb-12 will-change-transform sm:px-6 lg:px-8"
       >
         {children}
       </motion.div>

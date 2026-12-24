@@ -4,6 +4,8 @@ interface LiquidKpiCardProps {
   delta?: string;
   deltaTone?: 'positive' | 'negative' | 'neutral';
   sublabel?: string;
+  featured?: boolean;
+  className?: string;
 }
 
 export function LiquidKpiCard({
@@ -12,26 +14,36 @@ export function LiquidKpiCard({
   delta,
   deltaTone = 'neutral',
   sublabel,
+  featured = false,
+  className = '',
 }: LiquidKpiCardProps) {
   const deltaColor =
     deltaTone === 'positive'
-      ? 'text-emerald-400'
+      ? 'text-[#34D399]'
       : deltaTone === 'negative'
-        ? 'text-rose-400'
-        : 'text-zinc-400';
+        ? 'text-[#FB7185]'
+        : 'text-[#94A3B8]';
 
   return (
-    <div className="liquid-glass rounded-xl px-5 py-4">
-      <div className="text-[11px] font-medium tracking-[0.12em] uppercase text-zinc-400">
+    <div
+      className={`liquid-glass flex flex-col justify-between rounded-2xl ${
+        featured ? 'px-6 py-5' : 'px-5 py-4'
+      } ${className}`}
+    >
+      <div className="text-[11px] font-medium tracking-[0.12em] uppercase text-[#A1A1AA]">
         {label}
       </div>
-      <div className="font-mono-num mt-2 text-2xl font-semibold tracking-tight text-zinc-50 sm:text-[26px]">
+      <div
+        className={`font-mono-num mt-2.5 font-semibold tracking-tight text-[#FAFAFA] ${
+          featured ? 'text-3xl sm:text-[32px]' : 'text-2xl sm:text-[26px]'
+        }`}
+      >
         {value}
       </div>
       {(delta || sublabel) && (
-        <div className="font-mono-num mt-1.5 flex items-center gap-2 text-xs">
+        <div className="font-mono-num mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
           {delta && <span className={deltaColor}>{delta}</span>}
-          {sublabel && <span className="text-zinc-500">{sublabel}</span>}
+          {sublabel && <span className="text-[#94A3B8]">{sublabel}</span>}
         </div>
       )}
     </div>

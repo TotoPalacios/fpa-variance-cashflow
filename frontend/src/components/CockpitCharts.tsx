@@ -26,7 +26,7 @@ import type {
 } from '../lib/types';
 
 const AXIS_TICK = {
-  fill: 'rgba(161,161,170,0.75)',
+  fill: '#8A8F98',
   fontSize: 11,
   fontFamily: 'JetBrains Mono, monospace',
 };
@@ -69,8 +69,8 @@ export function WaterfallChart({
   return (
     <div className="w-full">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium tracking-tight text-zinc-200">{title}</h3>
-        <div className="font-mono-num flex items-center gap-4 text-[11px] text-zinc-400">
+        <h3 className="text-sm font-medium tracking-tight text-zinc-100">{title}</h3>
+        <div className="font-mono-num flex items-center gap-4 text-[11px] text-[#D4D4D8]">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-xs bg-zinc-200/85" />
             Budget / Actual
@@ -181,10 +181,10 @@ export function ScenarioComparisonChart({
   return (
     <div className="w-full">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium tracking-tight text-zinc-200">
+        <h3 className="text-sm font-medium tracking-tight text-zinc-100">
           Scenario Comparison (Downside / Base / Upside)
         </h3>
-        <div className="font-mono-num flex items-center gap-4 text-[11px] text-zinc-400">
+        <div className="font-mono-num flex items-center gap-4 text-[11px] text-[#D4D4D8]">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-xs bg-rose-500/80" />
             Downside
@@ -304,10 +304,10 @@ export function MonteCarloFanChart({
   return (
     <div className="w-full">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium tracking-tight text-zinc-200">
+        <h3 className="text-sm font-medium tracking-tight text-zinc-100">
           Monte Carlo Distribution - {labels[metric]}
         </h3>
-        <div className="font-mono-num flex flex-wrap items-center gap-4 text-[11px] text-zinc-400">
+        <div className="font-mono-num flex flex-wrap items-center gap-4 text-[11px] text-[#D4D4D8]">
           <span className="flex items-center gap-1.5">
             <span
               className="h-2.5 w-3 rounded-xs"
@@ -441,10 +441,10 @@ export function TornadoChart({
   return (
     <div className="w-full">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium tracking-tight text-zinc-200">
+        <h3 className="text-sm font-medium tracking-tight text-zinc-100">
           OAT Tornado Sensitivity - {targetLabel} Impact vs Base
         </h3>
-        <div className="font-mono-num flex items-center gap-4 text-[11px] text-zinc-400">
+        <div className="font-mono-num flex items-center gap-4 text-[11px] text-[#D4D4D8]">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-xs bg-rose-500/85" />
             Downside vs Base
@@ -555,10 +555,10 @@ export function UnitEconomicsChart({
   return (
     <div className="w-full">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium tracking-tight text-zinc-200">
+        <h3 className="text-sm font-medium tracking-tight text-zinc-100">
           Weighted LTV / CAC by Business Line
         </h3>
-        <div className="font-mono-num flex flex-wrap items-center gap-4 text-[11px] text-zinc-400">
+        <div className="font-mono-num flex flex-wrap items-center gap-4 text-[11px] text-[#D4D4D8]">
           {businessLines.map((bl, idx) => (
             <span key={bl} className="flex items-center gap-1.5">
               <span
