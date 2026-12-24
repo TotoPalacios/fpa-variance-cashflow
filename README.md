@@ -18,7 +18,7 @@ app.py                          -> 5-tab Streamlit dashboard with live reconcili
 
 ### Synthetic Dataset Grain
 - **Horizon**: 24 historical months (`2025-01` through `2026-12`), deterministic with `DEFAULT_SEED = 42`.
-- **Dimensions**: 3 business lines (`Marketplace`, `Payments`, `Merchant Services`) x 4 regions/currencies (`US/USD`, `Brazil/BRL`, `Mexico/MXN`, `Argentina/ARS`) = 288 rows per scenario (`actuals.parquet` and `budget.parquet`).
+- **Dimensions**: 3 business lines (`Marketplace`, `Payments`, `Merchant Services`) x 4 regions/currencies (`US/USD`, `Argentina/ARS`, `Brazil/BRL`, `Mexico/MXN`) = 288 rows per scenario (`actuals.parquet` and `budget.parquet`).
 - **Warehouse Marts**:
   - `mart_monthly_grain`: grain-level actual vs budget join across drivers and P&L lines.
   - `mart_consolidated_monthly`: monthly consolidated USD P&L across all segments and currencies.

@@ -16,6 +16,7 @@ from fpa_engine.charts import (
     build_tornado_chart,
     build_unit_economics_chart,
 )
+from fpa_engine.data_gen import REGION_CONFIGS
 from fpa_engine.forecast import (
     SCENARIO_PRESETS,
     ForecastAssumptions,
@@ -192,7 +193,11 @@ def main() -> None:
 
     all_periods = sorted(monthly_grain_all["period"].unique().tolist())
     all_business_lines = sorted(monthly_grain_all["business_line"].unique().tolist())
-    all_currencies = sorted(monthly_grain_all["currency"].unique().tolist())
+    preferred_ccy_order = [str(cfg["currency"]) for cfg in REGION_CONFIGS]
+    present_ccys = set(monthly_grain_all["currency"].unique().tolist())
+    all_currencies = [c for c in preferred_ccy_order if c in present_ccys] + sorted(
+        present_ccys - set(preferred_ccy_order)
+    )
     currency_to_region = (
         monthly_grain_all[["currency", "region"]]
         .drop_duplicates()
@@ -291,7 +296,7 @@ def main() -> None:
             min_value=-20.0,
             max_value=25.0,
             step=1.0,
-            help="Positive shock weakens local currencies (BRL/MXN/ARS) vs USD.",
+            help="Positive shock weakens local currencies (ARS/BRL/MXN) vs USD.",
             key="fx_shock_pct",
         )
 

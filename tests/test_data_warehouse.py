@@ -29,7 +29,7 @@ def test_grain_dimensions_and_regional_ticket_baselines(budget_df: pd.DataFrame)
     expected_rows = MONTHS_HISTORY * len(BUSINESS_LINES) * len(REGION_CONFIGS)
     assert len(budget_df) == expected_rows
     assert set(budget_df["business_line"]) == set(BUSINESS_LINES)
-    assert set(budget_df["currency"]) == {"USD", "BRL", "MXN", "ARS"}
+    assert set(budget_df["currency"]) == {"USD", "ARS", "BRL", "MXN"}
 
     # verify implied usd ticket stays close to baseline across all regions (no stale fx leak)
     implied_usd = budget_df["avg_ticket_local"] / budget_df["fx_rate_local_per_usd"]
