@@ -29,14 +29,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* borderless liquid-glass kpi surface: diagonal 225deg sheen, zero outer border */
+/* borderless liquid-glass kpi surface: diagonal 225deg sheen over dark translucent fill */
 .liquid-glass {
-  background: linear-gradient(
-    225deg,
-    rgba(255, 255, 255, 0.11) 0%,
-    rgba(255, 255, 255, 0.035) 45%,
-    rgba(10, 12, 16, 0.45) 100%
-  );
+  background:
+    linear-gradient(
+      225deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.035) 45%,
+      rgba(10, 12, 16, 0.35) 100%
+    ),
+    rgba(6, 6, 9, 0.72);
   backdrop-filter: blur(22px) saturate(135%);
   -webkit-backdrop-filter: blur(22px) saturate(135%);
   border: none;
@@ -50,12 +52,14 @@
 }
 
 .liquid-glass:hover {
-  background: linear-gradient(
-    225deg,
-    rgba(255, 255, 255, 0.15) 0%,
-    rgba(255, 255, 255, 0.05) 48%,
-    rgba(10, 12, 16, 0.42) 100%
-  );
+  background:
+    linear-gradient(
+      225deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.05) 48%,
+      rgba(10, 12, 16, 0.32) 100%
+    ),
+    rgba(6, 6, 9, 0.76);
 }
 
 .cockpit-pill {
