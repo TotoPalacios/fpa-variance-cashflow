@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-test-package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+
+      - name: set up python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: install dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: run ruff lint
+        run: ruff check .
+
+      - name: run pytest suite
+        run: pytest -v
+
+      - name: verify non-editable wheel bundles sql marts
+        run: |
+          python -m venv /tmp/pkg-check
+          /tmp/pkg-check/bin/pip install --no-deps .
+          /tmp/pkg-check/bin/python -c "
+          import pathlib, fpa_engine
+          sql_dir = pathlib.Path(fpa_engine.__file__).resolve().parent / 'sql'
+          expected = {
+              'mart_monthly_grain.sql',
+              'mart_consolidated_monthly.sql',
+              'mart_driver_kpis.sql',
+          }
+          found = {p.name for p in sql_dir.glob('*.sql')}
+          assert expected.issubset(found), f'missing sql files in install: {expected - found}'
+          print('bundled sql marts verified:', sorted(found))
+          "
