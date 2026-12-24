@@ -25,12 +25,12 @@ const HIGHLIGHT_COLORS: Record<HighlightKey, string> = {
   US: '#B31942',
 };
 
-// country outlines 9% darker than each fill color
+// considerably darker country outlines (~45% darker) for crisp border definition
 const HIGHLIGHT_STROKES: Record<HighlightKey, string> = {
-  ARG: '#6A9DCB',
-  BR: '#008934',
-  MEX: '#E8E8E8',
-  US: '#A3173C',
+  ARG: '#3B5B78',
+  BR: '#004D1D',
+  MEX: '#7A828F',
+  US: '#5C0C21',
 };
 
 const DIMMED_COLORS: Record<HighlightKey, string> = {
@@ -41,10 +41,10 @@ const DIMMED_COLORS: Record<HighlightKey, string> = {
 };
 
 const DIMMED_STROKES: Record<HighlightKey, string> = {
-  ARG: 'rgba(106, 157, 203, 0.28)',
-  BR: 'rgba(0, 137, 52, 0.28)',
-  MEX: 'rgba(232, 232, 232, 0.28)',
-  US: 'rgba(163, 23, 60, 0.28)',
+  ARG: 'rgba(59, 91, 120, 0.55)',
+  BR: 'rgba(0, 77, 29, 0.55)',
+  MEX: 'rgba(122, 130, 143, 0.55)',
+  US: 'rgba(92, 12, 33, 0.55)',
 };
 
 // target orthographic rotations [lambda, phi] framing each country cleanly
@@ -312,15 +312,15 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
       ctx.lineWidth = 0.6;
       ctx.stroke();
 
-      // all unhighlighted countries worldwide in matte dark charcoal with 9% darker outline
+      // all unhighlighted countries worldwide in matte dark charcoal with dark obsidian outline
       ctx.beginPath();
       for (const f of geom.otherCountries) {
         path(f);
       }
       ctx.fillStyle = '#131720';
       ctx.fill();
-      ctx.strokeStyle = '#11151D';
-      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = '#06070A';
+      ctx.lineWidth = 1.0;
       ctx.stroke();
 
       // draw the 4 highlighted target territories (full intensity on ALL or active country)
@@ -338,7 +338,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
         ctx.fill();
 
         ctx.strokeStyle = stroke;
-        ctx.lineWidth = isFull ? 1.0 : 0.65;
+        ctx.lineWidth = isFull ? 1.35 : 0.9;
         ctx.stroke();
 
         // clip real antarctica landmass to the 25W-74W, 60S-90S argentine sector (keeping oceans dark)
@@ -353,7 +353,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
           ctx.fillStyle = fill;
           ctx.fill();
           ctx.strokeStyle = stroke;
-          ctx.lineWidth = isFull ? 1.0 : 0.65;
+          ctx.lineWidth = isFull ? 1.35 : 0.9;
           ctx.stroke();
           ctx.restore();
 
