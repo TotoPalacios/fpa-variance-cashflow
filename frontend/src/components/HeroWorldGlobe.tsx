@@ -312,15 +312,15 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
       ctx.lineWidth = 0.6;
       ctx.stroke();
 
-      // all unhighlighted countries worldwide in matte dark charcoal with dark obsidian outline
+      // all unhighlighted countries worldwide in matte dark charcoal
       ctx.beginPath();
       for (const f of geom.otherCountries) {
         path(f);
       }
       ctx.fillStyle = '#131720';
       ctx.fill();
-      ctx.strokeStyle = '#06070A';
-      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 0.55;
       ctx.stroke();
 
       // draw the 4 highlighted target territories (full intensity on ALL or active country)
