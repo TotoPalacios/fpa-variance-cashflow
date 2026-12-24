@@ -27,57 +27,51 @@ app.py                          -> 5-tab Streamlit dashboard with live reconcili
 ## Mathematical & Accounting Methodology
 
 ### 1. Exact PVM + FX Variance Bridge
-For each grain $`i`$ within month $`t`$, let $`q`$ be transaction volume, $`p`$ be unit price or unit gross profit in local currency, and $`e = 1 / \text{FX}_{\text{local/USD}}`$ be the USD-per-local translation rate. With monthly volume totals $`Q_{\text{tot},b} = \sum_i q_{ib}`$ and $`Q_{\text{tot},a} = \sum_i q_{ia}`$, budget share $`s_{ib} = q_{ib} / Q_{\text{tot},b}`$, and mix-neutral volume $`\tilde{q}_i = Q_{\text{tot},a} \cdot s_{ib}`$:
+For each grain `i` within month `t`, let `q` be transaction volume, `p` be unit price or unit gross profit in local currency, and `e = 1 / FX_local_per_usd` be the USD-per-local translation rate. With monthly volume totals `Q_tot_b = ∑ q_ib` and `Q_tot_a = ∑ q_ia`, budget share `s_ib = q_ib / Q_tot_b`, and mix-neutral volume `q_tilde_i = Q_tot_a · s_ib`:
 
-```math
-\begin{aligned}
-\text{Budget}_i            &= q_{ib} \, p_{ib} \, e_{ib} \\
-\text{Volume}_i            &= (\tilde{q}_i - q_{ib}) \, p_{ib} \, e_{ib} \\
-\text{Mix}_i               &= (q_{ia} - \tilde{q}_i) \, p_{ib} \, e_{ib} \\
-\text{Price / Take-Rate}_i &= q_{ia} \, (p_{ia} - p_{ib}) \, e_{ib} \\
-\text{FX}_i                &= q_{ia} \, p_{ia} \, (e_{ia} - e_{ib}) \\
-\text{Actual}_i            &= q_{ia} \, p_{ia} \, e_{ia}
-\end{aligned}
+```text
+Budget_i            = q_ib · p_ib · e_ib
+Volume_i            = (q_tilde_i - q_ib) · p_ib · e_ib
+Mix_i               = (q_ia - q_tilde_i) · p_ib · e_ib
+Price / Take-Rate_i = q_ia · (p_ia - p_ib) · e_ib
+FX_i                = q_ia · p_ia · (e_ia - e_ib)
+Actual_i            = q_ia · p_ia · e_ia
 ```
 
-Volume, Mix, and Price effects are held at budget FX rates (constant currency), and multi-period aggregations remain strictly time-additive. The engine enforces the exact reconciliation identity within floating-point tolerance $`10^{-6}`$:
+Volume, Mix, and Price effects are held at budget FX rates (constant currency), and multi-period aggregations remain strictly time-additive. The engine enforces the exact reconciliation identity within floating-point tolerance `1e-6`:
 
-```math
-\text{Budget} + \text{Volume} + \text{Mix} + \text{Price} + \text{FX} = \text{Actual}
+```text
+Budget + Volume + Mix + Price + FX = Actual
 ```
 
 ### 2. US GAAP Statements & Working Capital Roll-Forward
 - **Income Statement**: Taxes are floored at zero so operating losses do not generate instant cash tax refunds.
 
-```math
-\begin{aligned}
-\text{Gross Profit} &= \text{Net Revenue} - \text{COGS} \\
-\text{EBITDA}       &= \text{Gross Profit} - (\text{S\&M} + \text{R\&D} + \text{G\&A}) \\
-\text{EBIT}         &= \text{EBITDA} - \text{D\&A} \\
-\text{Taxes}        &= \max(0,\, \text{EBIT}) \cdot \tau \\
-\text{Net Income}   &= \text{EBIT} - \text{Taxes}
-\end{aligned}
+```text
+Gross Profit = Net Revenue - COGS
+EBITDA       = Gross Profit - (S&M + R&D + G&A)
+EBIT         = EBITDA - D&A
+Taxes        = max(0, EBIT) · tax_rate
+Net Income   = EBIT - Taxes
 ```
 
-- **Working Capital & Cash Flow**: An increase in NWC is a cash outflow (higher DSO reduces FCF; higher DPO increases FCF). All identities and inter-period cash continuity are validated within $`10^{-6}`$.
+- **Working Capital & Cash Flow**: An increase in NWC is a cash outflow (higher DSO reduces FCF; higher DPO increases FCF). All identities and inter-period cash continuity are validated within `1e-6`.
 
-```math
-\begin{aligned}
-\text{AR}_t           &= \text{Net Revenue}_t \cdot \frac{\text{DSO}_t}{\text{days}_t}, \qquad
-\text{AP}_t            = (\text{COGS}_t + \text{Total OpEx}_t) \cdot \frac{\text{DPO}_t}{\text{days}_t} \\
-\text{NWC}_t          &= \text{AR}_t - \text{AP}_t, \qquad
-\Delta\text{NWC}_t     = \text{NWC}_t - \text{NWC}_{t-1} \\
-\text{OCF}_t          &= \text{Net Income}_t + \text{D\&A}_t - \Delta\text{NWC}_t \\
-\text{FCF}_t          &= \text{OCF}_t - \text{CapEx}_t \\
-\text{Ending Cash}_t  &= \text{Beginning Cash}_t + \text{Net Cash Flow}_t
-\end{aligned}
+```text
+AR_t           = Net Revenue_t · (DSO_t / days_t)
+AP_t           = (COGS_t + Total OpEx_t) · (DPO_t / days_t)
+NWC_t          = AR_t - AP_t
+ΔNWC_t         = NWC_t - NWC_(t-1)
+OCF_t          = Net Income_t + D&A_t - ΔNWC_t
+FCF_t          = OCF_t - CapEx_t
+Ending Cash_t  = Beginning Cash_t + Net Cash Flow_t
 ```
 
 ### 3. Correlated Monte Carlo & OAT Tornado Sensitivity
-- **Cholesky PSD Simulation**: Draws 5 correlated monthly shocks (`fx_shock`, `vol_growth_shock`, `take_rate_shock`, `churn_shock`, `cogs_pct_shock`) using lower-triangular Cholesky decomposition $`\Sigma = L L^\top`$ (with eigenvalue-flooring fallback for positive semi-definite correlation matrices):
+- **Cholesky PSD Simulation**: Draws 5 correlated monthly shocks (`fx_shock`, `vol_growth_shock`, `take_rate_shock`, `churn_shock`, `cogs_pct_shock`) using lower-triangular Cholesky decomposition `Σ = L · Lᵀ` (with eigenvalue-flooring fallback for positive semi-definite correlation matrices):
 
-```math
-\varepsilon_{p,t} = (z_{p,t} L^\top) \odot \sigma, \qquad z_{p,t} \sim \mathcal{N}(0, I_5)
+```text
+ε_(p,t) = (z_(p,t) · Lᵀ) ⊙ σ,    z_(p,t) ~ N(0, I_5)
 ```
 
 Paths are vectorized across `(n_paths, horizon)` (default 5,000 paths, `seed=42`) to compute P10/P50/P90 bands, P10 minimum cash, probability of negative cash, and P10 runway months.
