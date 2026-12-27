@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import threading
+from collections import OrderedDict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import asdict
@@ -12,6 +14,7 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
 from fpa_engine.data_gen import REGION_CONFIGS
@@ -74,6 +77,47 @@ class MonteCarloRequest(BaseModel):
     tornado_target: Literal["fcf", "ebitda"] = "fcf"
 
 
+class _ResponseCache:
+    """thread-safe bounded lru cache for deterministic api responses."""
+
+    def __init__(self, maxsize: int = 256) -> None:
+        self._maxsize = maxsize
+        self._lock = threading.Lock()
+        self._items: OrderedDict[Any, Any] = OrderedDict()
+
+    def get(self, key: Any) -> Any | None:
+        with self._lock:
+            if key not in self._items:
+                return None
+            self._items.move_to_end(key)
+            return self._items[key]
+
+    def set(self, key: Any, value: Any) -> None:
+        with self._lock:
+            self._items[key] = value
+            self._items.move_to_end(key)
+            while len(self._items) > self._maxsize:
+                self._items.popitem(last=False)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+
+
+response_cache = _ResponseCache(maxsize=256)
+_forecast_aux_cache = _ResponseCache(maxsize=128)
+
+
+def _norm_list_key(items: list[str] | None) -> tuple[str, ...] | None:
+    if items is None:
+        return None
+    return tuple(sorted(items))
+
+
+def _assumptions_key(assumptions: ForecastAssumptions) -> tuple[Any, ...]:
+    return tuple(sorted(asdict(assumptions).items()))
+
+
 class WarehouseStore:
     """in-memory cache of materialized warehouse dataframes (no shared duckdb conn)."""
 
@@ -92,6 +136,8 @@ class WarehouseStore:
                 "driver_kpis": wh.get_driver_kpis(),
                 "nan_inf_audit": wh.validate_no_nan_or_inf(),
             }
+        response_cache.clear()
+        _forecast_aux_cache.clear()
         return self._data
 
     def get(self) -> dict[str, Any]:
@@ -117,6 +163,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -275,6 +322,11 @@ def _resolve_assumptions(
 @app.get("/api/metadata")
 def get_metadata() -> dict[str, Any]:
     """return available warehouse dimensions, default assumptions, presets, and audit status."""
+    cache_key = ("metadata",)
+    cached = response_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     data = store.get()
     grain: pd.DataFrame = data["monthly_grain"]
     nan_inf_audit: dict[str, int] = data["nan_inf_audit"]
@@ -291,7 +343,7 @@ def get_metadata() -> dict[str, Any]:
     order_map = {ccy: idx for idx, ccy in enumerate(preferred_order)}
     region_pairs.sort(key=lambda r: (order_map.get(str(r["currency"]), 999), str(r["currency"])))
 
-    return _clean_value(
+    payload = _clean_value(
         {
             "periods": periods,
             "quarters": quarters,
@@ -312,6 +364,8 @@ def get_metadata() -> dict[str, Any]:
             },
         }
     )
+    response_cache.set(cache_key, payload)
+    return payload
 
 
 @app.get("/api/executive")
@@ -325,6 +379,17 @@ def get_executive(
     data = store.get()
     bl_list = _parse_csv_param(business_lines)
     ccy_list = _parse_csv_param(currencies)
+
+    cache_key = (
+        "executive",
+        start_period,
+        end_period,
+        _norm_list_key(bl_list),
+        _norm_list_key(ccy_list),
+    )
+    cached = response_cache.get(cache_key)
+    if cached is not None:
+        return cached
 
     filtered_actuals = _filter_df(
         data["actuals"],
@@ -442,7 +507,7 @@ def get_executive(
         filtered_grain[["region", "business_line"]].drop_duplicates().shape[0]
     )
 
-    return _clean_value(
+    payload = _clean_value(
         {
             "empty": False,
             "kpis": {
@@ -475,6 +540,8 @@ def get_executive(
             "local_entities_count": local_entities_count,
         }
     )
+    response_cache.set(cache_key, payload)
+    return payload
 
 
 @app.get("/api/variance")
@@ -489,6 +556,18 @@ def get_variance(
     data = store.get()
     bl_list = _parse_csv_param(business_lines)
     ccy_list = _parse_csv_param(currencies)
+
+    cache_key = (
+        "variance",
+        start_period,
+        end_period,
+        _norm_list_key(bl_list),
+        _norm_list_key(ccy_list),
+        metric,
+    )
+    cached = response_cache.get(cache_key)
+    if cached is not None:
+        return cached
 
     filtered_grain = _filter_df(
         data["monthly_grain"],
@@ -522,7 +601,7 @@ def get_variance(
     summary_err = abs(float(summary_row["reconciliation_diff_usd"]))
     max_err = max(max_grain_err, summary_err)
 
-    return _clean_value(
+    payload = _clean_value(
         {
             "empty": False,
             "metric": metric,
@@ -540,12 +619,22 @@ def get_variance(
             "grain": _df_to_records(bridge_df),
         }
     )
+    response_cache.set(cache_key, payload)
+    return payload
 
 
 @app.post("/api/forecast")
 def post_forecast(req: ForecastRequest) -> dict[str, Any]:
     """run driver-based forecast anchored on full 24-month history of selected segments."""
     data = store.get()
+    assumptions = _resolve_assumptions(req.preset, req.assumptions)
+    bl_key = _norm_list_key(req.business_lines)
+    ccy_key = _norm_list_key(req.currencies)
+    cache_key = ("forecast", bl_key, ccy_key, _assumptions_key(assumptions))
+    cached = response_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     # anchor forward projection on full 24-month history of selected segments
     base_actuals = _filter_df(
         data["actuals"],
@@ -564,23 +653,28 @@ def post_forecast(req: ForecastRequest) -> dict[str, Any]:
             "scenario_comparison": [],
         }
 
-    assumptions = _resolve_assumptions(req.preset, req.assumptions)
     _, forecast_stmt = run_driver_forecast(
         base_actuals,
         assumptions=assumptions,
         historical_beginning_cash_usd=DEFAULT_BEGINNING_CASH_USD,
     )
-    scenario_comp = run_scenario_comparison(
-        base_actuals,
-        horizon_months=assumptions.horizon_months,
-        historical_beginning_cash_usd=DEFAULT_BEGINNING_CASH_USD,
-    )
 
-    # compute trailing equivalent historical horizon for comparative kpi deltas
-    hist_monthly = build_monthly_statements(
-        base_actuals,
-        beginning_cash_usd=DEFAULT_BEGINNING_CASH_USD,
-    )
+    # cache scenario comparison and trailing history separately for faster slider drags
+    aux_key = (bl_key, ccy_key, assumptions.horizon_months)
+    aux = _forecast_aux_cache.get(aux_key)
+    if aux is None:
+        scenario_comp = run_scenario_comparison(
+            base_actuals,
+            horizon_months=assumptions.horizon_months,
+            historical_beginning_cash_usd=DEFAULT_BEGINNING_CASH_USD,
+        )
+        hist_monthly = build_monthly_statements(
+            base_actuals,
+            beginning_cash_usd=DEFAULT_BEGINNING_CASH_USD,
+        )
+        aux = (scenario_comp, hist_monthly)
+        _forecast_aux_cache.set(aux_key, aux)
+    scenario_comp, hist_monthly = aux
     trailing_n = min(len(hist_monthly), assumptions.horizon_months)
     trailing_hist = hist_monthly.iloc[-trailing_n:]
     scale_factor = assumptions.horizon_months / max(trailing_n, 1)
@@ -597,7 +691,7 @@ def post_forecast(req: ForecastRequest) -> dict[str, Any]:
 
     recon = _statement_residuals(forecast_stmt)
 
-    return _clean_value(
+    payload = _clean_value(
         {
             "empty": False,
             "assumptions": asdict(assumptions),
@@ -631,12 +725,28 @@ def post_forecast(req: ForecastRequest) -> dict[str, Any]:
             "scenario_comparison": _df_to_records(scenario_comp),
         }
     )
+    response_cache.set(cache_key, payload)
+    return payload
 
 
 @app.post("/api/monte-carlo")
 def post_monte_carlo(req: MonteCarloRequest) -> dict[str, Any]:
     """run correlated cholesky monte carlo simulation and oat tornado sensitivity."""
     data = store.get()
+    assumptions = _resolve_assumptions(None, req.assumptions)
+    cache_key = (
+        "monte_carlo",
+        _norm_list_key(req.business_lines),
+        _norm_list_key(req.currencies),
+        _assumptions_key(assumptions),
+        req.n_paths,
+        req.seed,
+        req.tornado_target,
+    )
+    cached = response_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     base_actuals = _filter_df(
         data["actuals"],
         business_lines=req.business_lines,
@@ -653,7 +763,6 @@ def post_monte_carlo(req: MonteCarloRequest) -> dict[str, Any]:
             "tornado_target": req.tornado_target,
         }
 
-    assumptions = _resolve_assumptions(None, req.assumptions)
     _, det_stmt = run_driver_forecast(
         base_actuals,
         assumptions=assumptions,
@@ -680,7 +789,7 @@ def post_monte_carlo(req: MonteCarloRequest) -> dict[str, Any]:
     bands["fcf_det_usd"] = det_stmt["fcf_usd"].to_numpy(dtype=float)
     bands["cash_det_usd"] = det_stmt["ending_cash_usd"].to_numpy(dtype=float)
 
-    return _clean_value(
+    payload = _clean_value(
         {
             "empty": False,
             "summary": mc_res.summary,
@@ -689,6 +798,8 @@ def post_monte_carlo(req: MonteCarloRequest) -> dict[str, Any]:
             "tornado_target": req.tornado_target,
         }
     )
+    response_cache.set(cache_key, payload)
+    return payload
 
 
 @app.get("/api/unit-economics")
@@ -702,6 +813,17 @@ def get_unit_economics(
     data = store.get()
     bl_list = _parse_csv_param(business_lines)
     ccy_list = _parse_csv_param(currencies)
+
+    cache_key = (
+        "unit_economics",
+        start_period,
+        end_period,
+        _norm_list_key(bl_list),
+        _norm_list_key(ccy_list),
+    )
+    cached = response_cache.get(cache_key)
+    if cached is not None:
+        return cached
 
     filtered_kpis = _filter_df(
         data["driver_kpis"],
@@ -766,7 +888,7 @@ def get_unit_economics(
         .reset_index(drop=True)
     )
 
-    return _clean_value(
+    payload = _clean_value(
         {
             "empty": False,
             "latest_period": latest_p,
@@ -782,3 +904,5 @@ def get_unit_economics(
             "rows": _df_to_records(filtered_kpis),
         }
     )
+    response_cache.set(cache_key, payload)
+    return payload

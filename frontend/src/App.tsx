@@ -6,14 +6,9 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExecutiveCockpitView } from './components/ExecutiveCockpitView';
-import { ForecastCockpitView } from './components/ForecastCockpitView';
 import { HeroShowcase } from './components/HeroShowcase';
-import { MonteCarloCockpitView } from './components/MonteCarloCockpitView';
-import { TuneModelDrawer } from './components/TuneModelDrawer';
-import { UnitEconomicsCockpitView } from './components/UnitEconomicsCockpitView';
-import { VarianceCockpitView } from './components/VarianceCockpitView';
 import {
   fetchExecutive,
   fetchMetadata,
@@ -33,6 +28,25 @@ import type {
   UnitEconomicsResponse,
   VarianceResponse,
 } from './lib/types';
+
+// lazy-load secondary cockpit tabs and drawer so initial load only parses hero + executive view
+const VarianceCockpitView = lazy(() =>
+  import('./components/VarianceCockpitView').then((m) => ({ default: m.VarianceCockpitView })),
+);
+const ForecastCockpitView = lazy(() =>
+  import('./components/ForecastCockpitView').then((m) => ({ default: m.ForecastCockpitView })),
+);
+const MonteCarloCockpitView = lazy(() =>
+  import('./components/MonteCarloCockpitView').then((m) => ({ default: m.MonteCarloCockpitView })),
+);
+const UnitEconomicsCockpitView = lazy(() =>
+  import('./components/UnitEconomicsCockpitView').then((m) => ({
+    default: m.UnitEconomicsCockpitView,
+  })),
+);
+const TuneModelDrawer = lazy(() =>
+  import('./components/TuneModelDrawer').then((m) => ({ default: m.TuneModelDrawer })),
+);
 
 type TabKey = 'executive' | 'variance' | 'forecast' | 'monte-carlo' | 'unit-economics';
 
@@ -218,9 +232,9 @@ export default function App() {
     };
   }, [meta, startPeriod, endPeriod, selectedBusinessLines, selectedCurrencies]);
 
-  // fetch variance bridge
+  // fetch variance bridge only when variance tab or audit popover is open
   useEffect(() => {
-    if (!meta || !startPeriod || !endPeriod) return;
+    if (!meta || !startPeriod || !endPeriod || (activeTab !== 'variance' && !reconOpen)) return;
     let active = true;
     fetchVariance({
       startPeriod,
@@ -236,11 +250,26 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [meta, startPeriod, endPeriod, selectedBusinessLines, selectedCurrencies, varianceMetric]);
+  }, [
+    meta,
+    activeTab,
+    reconOpen,
+    startPeriod,
+    endPeriod,
+    selectedBusinessLines,
+    selectedCurrencies,
+    varianceMetric,
+  ]);
 
-  // fetch forecast & scenario comparison
+  // fetch forecast & scenario comparison only when forecast tab or audit popover is open
+  // reuse heroForecast when default base preset + all business lines are selected
   useEffect(() => {
-    if (!meta) return;
+    if (!meta || (activeTab !== 'forecast' && !reconOpen)) return;
+    const isAllLines = selectedBusinessLines.length === allBusinessLines.length;
+    if (activePreset === 'Base' && isAllLines && heroForecast) {
+      setForecastData(heroForecast);
+      return;
+    }
     let active = true;
     postForecast({
       business_lines: selectedBusinessLines,
@@ -254,7 +283,17 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [meta, selectedBusinessLines, selectedCurrencies, assumptions]);
+  }, [
+    meta,
+    activeTab,
+    reconOpen,
+    activePreset,
+    allBusinessLines.length,
+    heroForecast,
+    selectedBusinessLines,
+    selectedCurrencies,
+    assumptions,
+  ]);
 
   // fetch monte carlo + tornado when tab is active or settings change
   useEffect(() => {
@@ -794,17 +833,25 @@ export default function App() {
             (varianceData?.empty ? (
               <EmptyFilterState message={varianceData.message} onReset={handleResetAll} />
             ) : varianceData ? (
-              <VarianceCockpitView
-                theme={theme}
-                varianceData={varianceData}
-                metric={varianceMetric}
-                onChangeMetric={setVarianceMetric}
-                activePreset={activePreset}
-                localEntitiesCount={
-                  execData?.local_entities_count ??
-                  selectedBusinessLines.length * selectedCurrencies.length
+              <Suspense
+                fallback={
+                  <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
+                    Loading variance bridge...
+                  </div>
                 }
-              />
+              >
+                <VarianceCockpitView
+                  theme={theme}
+                  varianceData={varianceData}
+                  metric={varianceMetric}
+                  onChangeMetric={setVarianceMetric}
+                  activePreset={activePreset}
+                  localEntitiesCount={
+                    execData?.local_entities_count ??
+                    selectedBusinessLines.length * selectedCurrencies.length
+                  }
+                />
+              </Suspense>
             ) : (
               <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
                 Loading variance bridge...
@@ -816,16 +863,24 @@ export default function App() {
             (forecastData?.empty ? (
               <EmptyFilterState message={forecastData.message} onReset={handleResetAll} />
             ) : forecastData ? (
-              <ForecastCockpitView
-                theme={theme}
-                forecastData={forecastData}
-                assumptions={assumptions}
-                activePreset={activePreset}
-                localEntitiesCount={
-                  execData?.local_entities_count ??
-                  selectedBusinessLines.length * selectedCurrencies.length
+              <Suspense
+                fallback={
+                  <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
+                    Loading forecast cockpit...
+                  </div>
                 }
-              />
+              >
+                <ForecastCockpitView
+                  theme={theme}
+                  forecastData={forecastData}
+                  assumptions={assumptions}
+                  activePreset={activePreset}
+                  localEntitiesCount={
+                    execData?.local_entities_count ??
+                    selectedBusinessLines.length * selectedCurrencies.length
+                  }
+                />
+              </Suspense>
             ) : (
               <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
                 Loading forecast cockpit...
@@ -837,20 +892,28 @@ export default function App() {
             (mcData?.empty ? (
               <EmptyFilterState message={mcData.message} onReset={handleResetAll} />
             ) : (
-              <MonteCarloCockpitView
-                theme={theme}
-                mcData={mcData}
-                mcPaths={mcPaths}
-                mcMetric={mcMetric}
-                onChangeMcMetric={setMcMetric}
-                tornadoTarget={tornadoTarget}
-                onChangeTornadoTarget={setTornadoTarget}
-                activePreset={activePreset}
-                localEntitiesCount={
-                  execData?.local_entities_count ??
-                  selectedBusinessLines.length * selectedCurrencies.length
+              <Suspense
+                fallback={
+                  <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
+                    Loading simulation...
+                  </div>
                 }
-              />
+              >
+                <MonteCarloCockpitView
+                  theme={theme}
+                  mcData={mcData}
+                  mcPaths={mcPaths}
+                  mcMetric={mcMetric}
+                  onChangeMcMetric={setMcMetric}
+                  tornadoTarget={tornadoTarget}
+                  onChangeTornadoTarget={setTornadoTarget}
+                  activePreset={activePreset}
+                  localEntitiesCount={
+                    execData?.local_entities_count ??
+                    selectedBusinessLines.length * selectedCurrencies.length
+                  }
+                />
+              </Suspense>
             ))}
 
           {/* tab 5: driver kpis / unit economics */}
@@ -858,16 +921,24 @@ export default function App() {
             (unitData?.empty ? (
               <EmptyFilterState message={unitData.message} onReset={handleResetAll} />
             ) : unitData ? (
-              <UnitEconomicsCockpitView
-                theme={theme}
-                unitData={unitData}
-                selectedBusinessLines={selectedBusinessLines}
-                activePreset={activePreset}
-                localEntitiesCount={
-                  execData?.local_entities_count ??
-                  selectedBusinessLines.length * selectedCurrencies.length
+              <Suspense
+                fallback={
+                  <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
+                    Loading unit economics...
+                  </div>
                 }
-              />
+              >
+                <UnitEconomicsCockpitView
+                  theme={theme}
+                  unitData={unitData}
+                  selectedBusinessLines={selectedBusinessLines}
+                  activePreset={activePreset}
+                  localEntitiesCount={
+                    execData?.local_entities_count ??
+                    selectedBusinessLines.length * selectedCurrencies.length
+                  }
+                />
+              </Suspense>
             ) : (
               <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
                 Loading unit economics...
@@ -877,20 +948,22 @@ export default function App() {
       </section>
 
       {/* slide-over tune model drawer */}
-      <TuneModelDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        assumptions={assumptions}
-        onChangeAssumptions={(next) => {
-          setActivePreset('Custom');
-          setAssumptions(next);
-        }}
-        mcPaths={mcPaths}
-        onChangeMcPaths={setMcPaths}
-        mcSeed={mcSeed}
-        onChangeMcSeed={setMcSeed}
-        onReset={handleResetAll}
-      />
+      <Suspense fallback={null}>
+        <TuneModelDrawer
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          assumptions={assumptions}
+          onChangeAssumptions={(next) => {
+            setActivePreset('Custom');
+            setAssumptions(next);
+          }}
+          mcPaths={mcPaths}
+          onChangeMcPaths={setMcPaths}
+          mcSeed={mcSeed}
+          onChangeMcSeed={setMcSeed}
+          onReset={handleResetAll}
+        />
+      </Suspense>
     </div>
   );
 }

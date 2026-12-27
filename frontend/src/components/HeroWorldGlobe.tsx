@@ -9,7 +9,6 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { useEffect, useRef } from 'react';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
-import countriesAtlas from 'world-atlas/countries-50m.json';
 import type { RegionTheme, RegionThemeKey } from '../lib/regions';
 
 interface HeroWorldGlobeProps {
@@ -115,45 +114,52 @@ interface GlobeGeometryCache {
 }
 
 let cachedGeometry: GlobeGeometryCache | null = null;
+let geometryPromise: Promise<GlobeGeometryCache> | null = null;
 
-function getGlobeGeometry(): GlobeGeometryCache {
-  if (cachedGeometry) return cachedGeometry;
+// dynamically load world-atlas topojson so the 739kb dataset never blocks initial mount
+function loadGlobeGeometry(): Promise<GlobeGeometryCache> {
+  if (cachedGeometry) return Promise.resolve(cachedGeometry);
+  if (geometryPromise) return geometryPromise;
 
-  const topo = countriesAtlas as unknown as Topology<{
-    countries: GeometryCollection;
-  }>;
-  const fc = feature(topo, topo.objects.countries) as FeatureCollection<Geometry>;
+  geometryPromise = import('world-atlas/countries-50m.json').then((mod) => {
+    const topo = (mod.default ?? mod) as unknown as Topology<{
+      countries: GeometryCollection;
+    }>;
+    const fc = feature(topo, topo.objects.countries) as FeatureCollection<Geometry>;
 
-  const otherCountries: Feature<Geometry>[] = [];
-  const highlighted: Record<HighlightKey, Feature<Geometry>[]> = {
-    US: [],
-    ARG: [],
-    BR: [],
-    MEX: [],
-  };
-  let antarctica: Feature<Geometry> | null = null;
+    const otherCountries: Feature<Geometry>[] = [];
+    const highlighted: Record<HighlightKey, Feature<Geometry>[]> = {
+      US: [],
+      ARG: [],
+      BR: [],
+      MEX: [],
+    };
+    let antarctica: Feature<Geometry> | null = null;
 
-  for (const f of fc.features) {
-    const id = String(f.id ?? '').padStart(3, '0');
-    if (id === '010') {
-      antarctica = f;
+    for (const f of fc.features) {
+      const id = String(f.id ?? '').padStart(3, '0');
+      if (id === '010') {
+        antarctica = f;
+      }
+      const key = ISO_TO_HIGHLIGHT[id];
+      if (key) {
+        highlighted[key].push(f);
+      } else {
+        otherCountries.push(f);
+      }
     }
-    const key = ISO_TO_HIGHLIGHT[id];
-    if (key) {
-      highlighted[key].push(f);
-    } else {
-      otherCountries.push(f);
-    }
-  }
 
-  cachedGeometry = {
-    otherCountries,
-    highlighted,
-    antarctica,
-    antarcticWedge: buildArgentineAntarcticWedge(),
-    graticule: geoGraticule10(),
-  };
-  return cachedGeometry;
+    cachedGeometry = {
+      otherCountries,
+      highlighted,
+      antarctica,
+      antarcticWedge: buildArgentineAntarcticWedge(),
+      graticule: geoGraticule10(),
+    };
+    return cachedGeometry;
+  });
+
+  return geometryPromise;
 }
 
 function shortestAngleDelta(fromDeg: number, toDeg: number): number {
@@ -168,6 +174,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const wakeRef = useRef<(() => void) | null>(null);
 
   // mutable animation state kept outside react renders for smooth 60fps frames
   const stateRef = useRef<{
@@ -216,6 +223,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
         );
         st.sweepPhase = Math.acos(1 - 2 * u);
       }
+      wakeRef.current?.();
       return;
     }
 
@@ -225,6 +233,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
       st.phi = targetPhi;
       st.locked = true;
       st.animStartMs = null;
+      wakeRef.current?.();
       return;
     }
 
@@ -234,6 +243,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
     st.toPhi = targetPhi;
     st.animStartMs = performance.now();
     st.locked = false;
+    wakeRef.current?.();
   }, [theme.key, theme.glowRgb, reducedMotion]);
 
   useEffect(() => {
@@ -244,13 +254,18 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const geom = getGlobeGeometry();
+    let geom: GlobeGeometryCache | null = cachedGeometry;
     const projection = geoOrthographic().clipAngle(90).precision(0.35);
     const path = geoPath(projection, ctx);
 
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let disposed = false;
+    let isInView = true;
+    let isDocVisible = !document.hidden;
+    let rafId = 0;
+    let lastMs = performance.now();
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
@@ -264,10 +279,9 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
     };
 
     resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(container);
 
     const drawFrame = () => {
+      if (!geom) return;
       const st = stateRef.current;
       const cx = width * 0.5;
       const cy = height * 0.5;
@@ -412,10 +426,17 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
       container.dataset.globeRotation = `${st.lambda.toFixed(2)},${st.phi.toFixed(2)}`;
     };
 
-    let rafId = 0;
-    let lastMs = performance.now();
+    const shouldAnimate = () => {
+      const st = stateRef.current;
+      if (disposed || !geom || !isInView || !isDocVisible) return false;
+      if (st.mode === 'GLOBAL') return !reducedMotion;
+      return !st.locked;
+    };
 
     const tick = (nowMs: number) => {
+      rafId = 0;
+      if (disposed || !geom) return;
+
       const dtSec = Math.min((nowMs - lastMs) / 1000, 0.1);
       lastMs = nowMs;
       const st = stateRef.current;
@@ -449,15 +470,66 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
       }
 
       drawFrame();
-      rafId = window.requestAnimationFrame(tick);
+      if (shouldAnimate()) {
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
 
-    drawFrame();
-    rafId = window.requestAnimationFrame(tick);
+    const wake = () => {
+      if (disposed || !geom) return;
+      drawFrame();
+      if (shouldAnimate() && rafId === 0) {
+        lastMs = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      } else if (!shouldAnimate() && rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    wakeRef.current = wake;
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      wake();
+    });
+    ro.observe(container);
+
+    // pause raf loop when globe scrolls offscreen or browser tab is hidden
+    const io = new IntersectionObserver(
+      (entries) => {
+        isInView = entries.some((entry) => entry.isIntersecting);
+        wake();
+      },
+      { threshold: 0.01 },
+    );
+    io.observe(container);
+
+    const onVisibility = () => {
+      isDocVisible = !document.hidden;
+      wake();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    if (geom) {
+      wake();
+    } else {
+      void loadGlobeGeometry().then((loaded) => {
+        if (disposed) return;
+        geom = loaded;
+        wake();
+      });
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      disposed = true;
+      wakeRef.current = null;
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
       ro.disconnect();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [reducedMotion]);
 
