@@ -258,8 +258,7 @@ export function ChartCalloutTag({
         height={boxH}
         rx={7}
         fill="rgba(20, 24, 34, 0.92)"
-        stroke="rgba(255, 255, 255, 0.16)"
-        strokeWidth={1}
+        stroke="none"
       />
       <text
         x={offsetX + boxW / 2}
@@ -361,7 +360,7 @@ function RegionHubCard({
 
       {/* top-right region hub badge and live coordinate telemetry */}
       <div className="pointer-events-none absolute top-4 right-4 z-10 flex flex-col items-end text-right">
-        <div className="font-mono-num rounded-md border border-white/15 bg-[#090B12]/78 px-3 py-1 text-[10.5px] font-semibold tracking-[0.09em] uppercase text-[#F4F6F9] backdrop-blur-md">
+        <div className="font-mono-num rounded-md bg-[#090B12]/78 px-3 py-1 text-[10.5px] font-semibold tracking-[0.09em] uppercase text-[#F4F6F9] backdrop-blur-md">
           {theme.hubBadge}
         </div>
         <div className="font-mono-num mt-2 space-y-0.5 text-[9.5px] tracking-[0.12em] uppercase text-slate-300/65">

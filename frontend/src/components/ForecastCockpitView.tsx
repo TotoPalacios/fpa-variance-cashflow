@@ -52,7 +52,7 @@ function ForecastTrendTooltip({
   const row = payload[0].payload;
   return (
     <div
-      className="font-mono-num rounded-xl border border-white/15 px-3.5 py-2.5 text-xs backdrop-blur-md"
+      className="font-mono-num rounded-xl px-3.5 py-2.5 text-xs backdrop-blur-md"
       style={{ backgroundColor: 'rgba(12, 14, 18, 0.92)' }}
     >
       <div className="mb-1.5 text-[11px] font-medium tracking-wider text-zinc-200">
@@ -104,7 +104,7 @@ function ScenarioTooltip({
   if (!active || !payload?.length) return null;
   return (
     <div
-      className="font-mono-num rounded-xl border border-white/15 px-3.5 py-2.5 text-xs backdrop-blur-md"
+      className="font-mono-num rounded-xl px-3.5 py-2.5 text-xs backdrop-blur-md"
       style={{ backgroundColor: 'rgba(12, 14, 18, 0.92)' }}
     >
       <div className="mb-1.5 text-[11px] font-medium tracking-wider text-zinc-200">{label}</div>
