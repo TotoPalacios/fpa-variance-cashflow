@@ -180,12 +180,12 @@ export function HeroShowcase({
         }}
       />
 
-      {/* layer 1 (bottom): enlarged 3d world globe anchored right with subtle horizon crop behind seam */}
+      {/* layer 1 (bottom): enlarged 3d world globe anchored right, raised slightly higher */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[1] overflow-hidden"
       >
-        <div className="absolute right-[-70px] bottom-[-85px] sm:right-[-40px] sm:bottom-[-95px] lg:right-[-30px] lg:bottom-[-105px] xl:right-[10px] xl:bottom-[-115px]">
+        <div className="absolute right-[-70px] bottom-[-15px] sm:right-[-40px] sm:bottom-[-20px] lg:right-[-30px] lg:bottom-[-25px] xl:right-[10px] xl:bottom-[-35px]">
           <HeroWorldGlobe theme={theme} />
         </div>
       </div>
@@ -262,13 +262,6 @@ export function HeroShowcase({
               {gaapPassed ? 'GAAP Verified' : 'GAAP Alert'} {formatSci(gaapResidual)}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={scrollToCockpit}
-            className="cursor-pointer rounded-full bg-zinc-100 px-4 py-1.5 text-xs font-medium text-zinc-950 transition-colors hover:bg-white"
-          >
-            Enter Cockpit
-          </button>
         </div>
       </header>
 
