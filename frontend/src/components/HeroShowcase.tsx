@@ -28,7 +28,7 @@ function FramelessTrendPreview({
 }) {
   const rows = forecast?.monthly_statement ?? [];
   if (rows.length < 2) {
-    return <div className="h-36 w-full max-w-[440px]" />;
+    return <div className="h-36 w-full" />;
   }
 
   const values = rows.map((r) => r.ending_cash_usd);
@@ -36,14 +36,15 @@ function FramelessTrendPreview({
   const maxVal = Math.max(...values);
   const span = Math.max(maxVal - minVal, 1);
 
-  const w = 440;
-  const h = 152;
-  const padX = 10;
+  const w = 622;
+  const h = 156;
+  const padLeft = 2;
+  const padRight = 6;
   const padTop = 20;
   const padBottom = 28;
 
   const pts = values.map((v, idx) => {
-    const x = padX + (idx / (values.length - 1)) * (w - padX * 2);
+    const x = padLeft + (idx / (values.length - 1)) * (w - padLeft - padRight);
     const y = padTop + (1 - (v - minVal) / span) * (h - padTop - padBottom);
     return { x, y, v, period: rows[idx].period ?? '' };
   });
@@ -62,7 +63,7 @@ function FramelessTrendPreview({
   const areaD = `${lineD} L ${last.x.toFixed(1)} ${h - padBottom} L ${pts[0].x.toFixed(1)} ${h - padBottom} Z`;
 
   return (
-    <div className="relative w-full max-w-[440px]">
+    <div className="relative w-full">
       <div className="font-mono-num mb-1.5 flex items-center justify-between text-[11px] text-zinc-500">
         <span>BASE CASH TRAJECTORY ({rows.length}M)</span>
         <span className="text-zinc-300">
@@ -87,9 +88,9 @@ function FramelessTrendPreview({
 
         {/* subtle horizontal guide */}
         <line
-          x1={padX}
+          x1={padLeft}
           y1={h - padBottom}
-          x2={w - padX}
+          x2={w - padRight}
           y2={h - padBottom}
           stroke="rgba(255,255,255,0.08)"
           strokeWidth={1}
@@ -267,7 +268,7 @@ export function HeroShowcase({
 
       {/* hero left editorial column above globe and mosaic seam */}
       <div className="relative z-10 my-auto w-full max-w-[1440px] py-8 lg:py-10">
-        <div className="w-full max-w-[540px] lg:max-w-[46%]">
+        <div className="w-full lg:w-[calc(min(100%,1260px)/2-8px)]">
           <div className="flex flex-wrap items-center gap-3">
             <div className="font-mono-num flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-zinc-400">
               <span
