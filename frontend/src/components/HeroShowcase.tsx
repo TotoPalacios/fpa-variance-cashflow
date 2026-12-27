@@ -2,6 +2,7 @@ import { ArrowDownRight, ArrowRight } from 'lucide-react';
 import { formatPct, formatSci, formatSignedPct, formatUsdCompact } from '../lib/format';
 import { regionShortLabel, type RegionTheme } from '../lib/regions';
 import type { ForecastResponse, RegionOption } from '../lib/types';
+import { HeroMosaicSeam } from './HeroMosaicSeam';
 import { HeroWorldGlobe } from './HeroWorldGlobe';
 import { LiquidKpiCard } from './LiquidKpiCard';
 
@@ -175,12 +176,35 @@ export function HeroShowcase({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
         style={{
-          background: `radial-gradient(ellipse 46% 58% at 74% 46%, rgba(${theme.glowRgb}, 0.14) 0%, rgba(${theme.glowRgb}, 0.04) 48%, rgba(5, 5, 7, 0) 78%)`,
+          background: `radial-gradient(ellipse 52% 64% at 74% 52%, rgba(${theme.glowRgb}, 0.16) 0%, rgba(${theme.glowRgb}, 0.05) 48%, rgba(5, 5, 7, 0) 80%)`,
           transition: 'background 550ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       />
 
-      {/* ultra-minimal transparent top bar aligned cleanly to the left */}
+      {/* layer 1 (bottom): enlarged 3d world globe anchored right with subtle horizon crop behind seam */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1] overflow-hidden"
+      >
+        <div className="absolute right-[-70px] bottom-[-85px] sm:right-[-40px] sm:bottom-[-95px] lg:right-[-30px] lg:bottom-[-105px] xl:right-[10px] xl:bottom-[-115px]">
+          <HeroWorldGlobe theme={theme} />
+        </div>
+      </div>
+
+      {/* subtle left-column readability scrim so enlarged globe never competes with copy */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2]"
+        style={{
+          background:
+            'linear-gradient(90deg, rgba(5, 5, 7, 0.82) 0%, rgba(5, 5, 7, 0.56) 34%, rgba(5, 5, 7, 0.14) 56%, rgba(5, 5, 7, 0) 76%)',
+        }}
+      />
+
+      {/* layer 2 (middle): on-load staggered pixel dissolve along bottom hero seam */}
+      <HeroMosaicSeam />
+
+      {/* layer 3 (top): ultra-minimal transparent top bar aligned cleanly to the left */}
       <header className="relative z-10 flex w-full max-w-[1440px] items-center justify-between gap-4">
         <div className="flex items-center gap-8">
           <a
@@ -242,9 +266,9 @@ export function HeroShowcase({
         </div>
       </header>
 
-      {/* hero split: left editorial column + right 3d world globe above the bottom kpi row */}
-      <div className="relative z-10 my-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-8 py-6 lg:grid-cols-12 lg:py-8">
-        <div className="w-full max-w-[540px] lg:col-span-6">
+      {/* hero left editorial column above globe and mosaic seam */}
+      <div className="relative z-10 my-auto w-full max-w-[1440px] py-8 lg:py-10">
+        <div className="w-full max-w-[540px] lg:max-w-[46%]">
           <div className="flex flex-wrap items-center gap-3">
             <div className="font-mono-num flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-zinc-400">
               <span
@@ -328,11 +352,6 @@ export function HeroShowcase({
               glowRgb={theme.glowRgb}
             />
           </div>
-        </div>
-
-        {/* right-side hero 3d world globe positioned cleanly above bottom kpi cards */}
-        <div className="flex items-center justify-center lg:col-span-6 lg:justify-end">
-          <HeroWorldGlobe theme={theme} />
         </div>
       </div>
 

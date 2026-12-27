@@ -260,7 +260,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
       const st = stateRef.current;
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const radius = Math.min(width, height) * 0.43;
+      const radius = Math.min(width, height) * 0.45;
 
       projection.translate([cx, cy]).scale(radius).rotate([st.lambda, st.phi, 0]);
 
@@ -449,7 +449,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none relative flex h-[380px] w-full max-w-[540px] items-center justify-center select-none sm:h-[440px] lg:h-[500px] lg:max-w-[580px] xl:h-[540px] xl:max-w-[620px]"
+      className="pointer-events-none relative flex h-[480px] w-[480px] items-center justify-center select-none sm:h-[580px] sm:w-[580px] lg:h-[760px] lg:w-[760px] xl:h-[840px] xl:w-[840px]"
     >
       <canvas ref={canvasRef} className="block" />
     </div>
