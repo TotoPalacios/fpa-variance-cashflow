@@ -60,28 +60,36 @@
     rgba(6, 6, 9, 0.76);
 }
 
-/* refined borderless dark obsidian card surface */
+/* borderless liquid-glass card surface matching hero kpi cards */
 .cockpit-card {
-  background: linear-gradient(
-    160deg,
-    rgba(22, 26, 36, 0.72) 0%,
-    rgba(10, 12, 17, 0.88) 100%
-  );
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background:
+    linear-gradient(
+      225deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.035) 45%,
+      rgba(10, 12, 16, 0.35) 100%
+    ),
+    rgba(6, 6, 9, 0.72);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
   border: none;
   outline: none;
-  border-radius: 14px;
-  box-shadow: none;
-  transition: background 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 16px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+  transition:
+    background 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cockpit-card:hover {
-  background: linear-gradient(
-    160deg,
-    rgba(28, 33, 46, 0.78) 0%,
-    rgba(13, 16, 22, 0.9) 100%
-  );
+  background:
+    linear-gradient(
+      225deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.05) 48%,
+      rgba(10, 12, 16, 0.32) 100%
+    ),
+    rgba(6, 6, 9, 0.76);
 }
 
 /* 8% opacity borderless liquid-glass surface */

@@ -193,10 +193,10 @@ export function CockpitKpiCard({
   return (
     <div className="cockpit-card flex flex-1 items-center justify-between gap-2 px-4 py-3">
       <div className={visual ? 'min-w-0 flex-[0_0_56%]' : 'min-w-0 flex-1'}>
-        <div className="truncate text-[10.5px] font-medium tracking-[0.08em] uppercase text-[#9AA3B2]">
+        <div className="truncate text-[10.5px] font-medium tracking-[0.11em] uppercase text-[#A1A1AA]">
           {label}
         </div>
-        <div className="font-mono-num mt-1 truncate text-[24px] leading-tight font-bold tracking-[-0.02em] text-[#F4F6F9] xl:text-[26px]">
+        <div className="font-mono-num mt-1 truncate text-[24px] leading-tight font-semibold tracking-tight text-[#FAFAFA] xl:text-[26px]">
           {value}
         </div>
         <div
