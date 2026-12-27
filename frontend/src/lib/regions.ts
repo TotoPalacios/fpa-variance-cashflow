@@ -94,6 +94,9 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     accentText: '#FAFAFA',
     glowRgb: '200, 29, 24',
     strokeColor: '#C81D18',
+    bgImage: '/bg/all.jpg',
+    bgPosition: 'center center',
+    bgOpacity: 0.96,
   },
   US: {
     key: 'US',
