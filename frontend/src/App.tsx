@@ -2,25 +2,18 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Check,
   ChevronDown,
-  Download,
   Layers,
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  MonteCarloFanChart,
-  ScenarioComparisonChart,
-  TornadoChart,
-  UnitEconomicsChart,
-  WaterfallChart,
-} from './components/CockpitCharts';
-import { CockpitStageLayout } from './components/CockpitStageLayout';
 import { ExecutiveCockpitView } from './components/ExecutiveCockpitView';
+import { ForecastCockpitView } from './components/ForecastCockpitView';
 import { HeroShowcase } from './components/HeroShowcase';
-import { LiquidKpiCard } from './components/LiquidKpiCard';
-import { SplitPnlChart } from './components/SplitPnlChart';
+import { MonteCarloCockpitView } from './components/MonteCarloCockpitView';
 import { TuneModelDrawer } from './components/TuneModelDrawer';
+import { UnitEconomicsCockpitView } from './components/UnitEconomicsCockpitView';
+import { VarianceCockpitView } from './components/VarianceCockpitView';
 import {
   fetchExecutive,
   fetchMetadata,
@@ -29,15 +22,7 @@ import {
   postForecast,
   postMonteCarlo,
 } from './lib/api';
-import {
-  downloadCsv,
-  formatPct,
-  formatSci,
-  formatSignedPct,
-  formatUsdCompact,
-  formatUsdExact,
-  formatUsdSignedCompact,
-} from './lib/format';
+import { formatSci } from './lib/format';
 import { regionShortLabel, resolveActiveTheme } from './lib/regions';
 import type {
   ExecutiveResponse,
@@ -808,319 +793,43 @@ export default function App() {
           {activeTab === 'variance' &&
             (varianceData?.empty ? (
               <EmptyFilterState message={varianceData.message} onReset={handleResetAll} />
-            ) : (
-              <CockpitStageLayout
+            ) : varianceData ? (
+              <VarianceCockpitView
                 theme={theme}
-                kpiContent={
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="cockpit-pill inline-flex rounded-full p-0.5">
-                        {(
-                          [
-                            ['revenue', 'Net Revenue'],
-                            ['gross_profit', 'Gross Profit'],
-                          ] as const
-                        ).map(([key, label]) => (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => setVarianceMetric(key)}
-                            className={`cursor-pointer rounded-full px-3.5 py-1 text-[11px] transition-colors ${
-                              varianceMetric === key
-                                ? 'bg-white/14 text-zinc-50'
-                                : 'text-zinc-400 hover:text-zinc-200'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-
-                      {varianceData?.reconciliation && (
-                        <div className="font-mono-num flex items-center gap-2 text-[11px] text-zinc-400">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              varianceData.reconciliation.passed
-                                ? 'bg-emerald-400'
-                                : 'bg-rose-500'
-                            }`}
-                          />
-                          <span>
-                            Bridge Residual {formatSci(varianceData.reconciliation.max_residual)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {varianceData?.summary && (
-                      <div className="grid grid-cols-2 gap-3">
-                        <LiquidKpiCard
-                          label="Budget"
-                          value={formatUsdCompact(varianceData.summary.budget_usd)}
-                        />
-                        <LiquidKpiCard
-                          label="Volume"
-                          value={formatUsdSignedCompact(varianceData.summary.volume_effect_usd)}
-                          deltaTone={
-                            varianceData.summary.volume_effect_usd >= 0 ? 'positive' : 'negative'
-                          }
-                        />
-                        <LiquidKpiCard
-                          label="Mix"
-                          value={formatUsdSignedCompact(varianceData.summary.mix_effect_usd)}
-                          deltaTone={
-                            varianceData.summary.mix_effect_usd >= 0 ? 'positive' : 'negative'
-                          }
-                        />
-                        <LiquidKpiCard
-                          label="Price / Take-Rate"
-                          value={formatUsdSignedCompact(varianceData.summary.price_effect_usd)}
-                          deltaTone={
-                            varianceData.summary.price_effect_usd >= 0 ? 'positive' : 'negative'
-                          }
-                        />
-                        <LiquidKpiCard
-                          label="FX Translation"
-                          value={formatUsdSignedCompact(varianceData.summary.fx_effect_usd)}
-                          deltaTone={varianceData.summary.fx_effect_usd >= 0 ? 'positive' : 'negative'}
-                        />
-                        <LiquidKpiCard
-                          label="Actual"
-                          value={formatUsdCompact(varianceData.summary.actual_usd)}
-                          delta={formatUsdSignedCompact(varianceData.summary.total_variance_usd)}
-                          deltaTone={
-                            varianceData.summary.total_variance_usd >= 0 ? 'positive' : 'negative'
-                          }
-                        />
-                      </div>
-                    )}
-                  </div>
+                varianceData={varianceData}
+                metric={varianceMetric}
+                onChangeMetric={setVarianceMetric}
+                activePreset={activePreset}
+                localEntitiesCount={
+                  execData?.local_entities_count ??
+                  selectedBusinessLines.length * selectedCurrencies.length
                 }
-              >
-                <div className="space-y-10">
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadCsv(
-                          varianceData?.grain ?? [],
-                          `pvm_fx_bridge_${varianceMetric}.csv`,
-                        )
-                      }
-                      className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-300"
-                    >
-                      <Download className="h-3 w-3" />
-                      Export Bridge CSV
-                    </button>
-                  </div>
-
-                  <WaterfallChart
-                    steps={varianceData?.waterfall ?? []}
-                    title={`${
-                      varianceMetric === 'revenue' ? 'Net Revenue' : 'Gross Profit'
-                    } Variance Bridge (Budget + Volume + Mix + Price + FX = Actual)`}
-                  />
-
-                  <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-                    <div className="overflow-x-auto">
-                      <h4 className="mb-3 text-xs font-medium tracking-[0.12em] uppercase text-zinc-400">
-                        By Business Line (USD)
-                      </h4>
-                      <table className="font-mono-num w-full text-right text-xs">
-                        <thead>
-                          <tr className="border-b border-white/[0.08] text-[10px] uppercase text-zinc-500">
-                            <th className="py-2 text-left">Line</th>
-                            <th className="px-2 py-2">Volume</th>
-                            <th className="px-2 py-2">Mix</th>
-                            <th className="px-2 py-2">Price</th>
-                            <th className="px-2 py-2">FX</th>
-                            <th className="py-2 pl-2">Total Var</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/[0.04] text-zinc-300">
-                          {(varianceData?.by_business_line ?? []).map((row) => (
-                            <tr key={row.business_line} className="hover:bg-white/[0.025]">
-                              <td className="py-2 text-left text-zinc-100">{row.business_line}</td>
-                              <td className="px-2 py-2">
-                                {formatUsdSignedCompact(row.volume_effect_usd)}
-                              </td>
-                              <td className="px-2 py-2">
-                                {formatUsdSignedCompact(row.mix_effect_usd)}
-                              </td>
-                              <td className="px-2 py-2">
-                                {formatUsdSignedCompact(row.price_effect_usd)}
-                              </td>
-                              <td className="px-2 py-2">
-                                {formatUsdSignedCompact(row.fx_effect_usd)}
-                              </td>
-                              <td
-                                className={`py-2 pl-2 ${
-                                  row.total_variance_usd >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                                }`}
-                              >
-                                {formatUsdSignedCompact(row.total_variance_usd)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div className="overflow-x-auto">
-                      <h4 className="mb-3 text-xs font-medium tracking-[0.12em] uppercase text-zinc-400">
-                        By Currency (USD)
-                      </h4>
-                      <table className="font-mono-num w-full text-right text-xs">
-                        <thead>
-                          <tr className="border-b border-white/[0.08] text-[10px] uppercase text-zinc-500">
-                            <th className="py-2 text-left">CCY</th>
-                            <th className="px-2 py-2">Volume</th>
-                            <th className="px-2 py-2">Mix</th>
-                            <th className="px-2 py-2">Price</th>
-                            <th className="px-2 py-2">FX</th>
-                            <th className="py-2 pl-2">Total Var</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/[0.04] text-zinc-300">
-                          {(varianceData?.by_currency ?? []).map((row) => (
-                            <tr key={row.currency} className="hover:bg-white/[0.025]">
-                              <td className="py-2 text-left text-zinc-100">{row.currency}</td>
-                              <td className="px-2 py-2">
-                                {formatUsdSignedCompact(row.volume_effect_usd)}
-                              </td>
-                              <td className="px-2 py-2">
-                                {formatUsdSignedCompact(row.mix_effect_usd)}
-                              </td>
-                              <td className="px-2 py-2">
-                                {formatUsdSignedCompact(row.price_effect_usd)}
-                              </td>
-                              <td className="px-2 py-2">
-                                {formatUsdSignedCompact(row.fx_effect_usd)}
-                              </td>
-                              <td
-                                className={`py-2 pl-2 ${
-                                  row.total_variance_usd >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                                }`}
-                              >
-                                {formatUsdSignedCompact(row.total_variance_usd)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </CockpitStageLayout>
+              />
+            ) : (
+              <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
+                Loading variance bridge...
+              </div>
             ))}
 
           {/* tab 3: forecast & scenarios */}
           {activeTab === 'forecast' &&
             (forecastData?.empty ? (
               <EmptyFilterState message={forecastData.message} onReset={handleResetAll} />
-            ) : (
-              <CockpitStageLayout
+            ) : forecastData ? (
+              <ForecastCockpitView
                 theme={theme}
-                kpiContent={
-                  <div className="space-y-4">
-                    <div className="font-mono-num text-xs text-zinc-400">
-                      Active Horizon:{' '}
-                      <span className="text-zinc-100">{assumptions.horizon_months}M</span> | Vol
-                      Growth:{' '}
-                      <span className="text-zinc-100">
-                        {(assumptions.volume_growth_annual * 100).toFixed(0)}%
-                      </span>{' '}
-                      | FX Shock:{' '}
-                      <span className="text-zinc-100">
-                        {assumptions.fx_shock_pct >= 0 ? '+' : ''}
-                        {(assumptions.fx_shock_pct * 100).toFixed(0)}%
-                      </span>
-                    </div>
-
-                    {forecastData?.kpis && (
-                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                        <LiquidKpiCard
-                          label={`${forecastData.kpis.horizon_months}M Forecast Revenue`}
-                          value={formatUsdCompact(forecastData.kpis.cumulative_revenue_usd)}
-                          delta={formatSignedPct(forecastData.kpis.revenue_vs_trailing_pct)}
-                          deltaTone={
-                            forecastData.kpis.revenue_vs_trailing_pct >= 0 ? 'positive' : 'negative'
-                          }
-                          sublabel="vs trailing"
-                        />
-                        <LiquidKpiCard
-                          label={`${forecastData.kpis.horizon_months}M Forecast EBITDA`}
-                          value={formatUsdCompact(forecastData.kpis.cumulative_ebitda_usd)}
-                          delta={`${formatPct(forecastData.kpis.ebitda_margin_pct)} margin`}
-                          deltaTone="positive"
-                        />
-                        <LiquidKpiCard
-                          label={`${forecastData.kpis.horizon_months}M Forecast FCF`}
-                          value={formatUsdCompact(forecastData.kpis.cumulative_fcf_usd)}
-                          delta={formatSignedPct(forecastData.kpis.fcf_vs_trailing_pct)}
-                          deltaTone={
-                            forecastData.kpis.fcf_vs_trailing_pct >= 0 ? 'positive' : 'negative'
-                          }
-                          sublabel="vs trailing"
-                        />
-                        <LiquidKpiCard
-                          label="Projected Ending Cash"
-                          value={formatUsdCompact(forecastData.kpis.ending_cash_usd)}
-                          delta={formatSignedPct(forecastData.kpis.cash_change_pct)}
-                          deltaTone={forecastData.kpis.cash_change_pct >= 0 ? 'positive' : 'negative'}
-                          sublabel="vs opening"
-                        />
-                      </div>
-                    )}
-                  </div>
+                forecastData={forecastData}
+                assumptions={assumptions}
+                activePreset={activePreset}
+                localEntitiesCount={
+                  execData?.local_entities_count ??
+                  selectedBusinessLines.length * selectedCurrencies.length
                 }
-              >
-                <div className="space-y-10">
-                  <SplitPnlChart
-                    data={forecastData?.monthly_statement ?? []}
-                    xKey="period"
-                    accent={theme.accent}
-                    glowRgb={theme.glowRgb}
-                    syncId="forecast-split"
-                    title={`Driver-Based Forecast (${assumptions.horizon_months} Months) - P&L & Cash Flow`}
-                    headerRight={
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            downloadCsv(
-                              forecastData?.monthly_statement ?? [],
-                              'driver_forecast_monthly.csv',
-                            )
-                          }
-                          className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-200"
-                        >
-                          <Download className="h-3 w-3" />
-                          Forecast CSV
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            downloadCsv(
-                              forecastData?.scenario_comparison ?? [],
-                              'scenario_comparison.csv',
-                            )
-                          }
-                          className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-200"
-                        >
-                          <Download className="h-3 w-3" />
-                          Scenarios CSV
-                        </button>
-                      </div>
-                    }
-                  />
-
-                  <ScenarioComparisonChart
-                    rows={forecastData?.scenario_comparison ?? []}
-                    accent={theme.accent}
-                  />
-                </div>
-              </CockpitStageLayout>
+              />
+            ) : (
+              <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
+                Loading forecast cockpit...
+              </div>
             ))}
 
           {/* tab 4: monte carlo & tornado sensitivity */}
@@ -1128,243 +837,41 @@ export default function App() {
             (mcData?.empty ? (
               <EmptyFilterState message={mcData.message} onReset={handleResetAll} />
             ) : (
-              <CockpitStageLayout
+              <MonteCarloCockpitView
                 theme={theme}
-                kpiContent={
-                  mcData?.summary ? (
-                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                      <LiquidKpiCard
-                        featured
-                        className="sm:col-span-2"
-                        label="P50 Ending Cash"
-                        value={formatUsdCompact(mcData.summary.p50_ending_cash_usd)}
-                        sublabel="median path"
-                      />
-                      <LiquidKpiCard
-                        label="P10 Ending Cash"
-                        value={formatUsdCompact(mcData.summary.p10_ending_cash_usd)}
-                        sublabel="downside tail"
-                      />
-                      <LiquidKpiCard
-                        label="P90 Ending Cash"
-                        value={formatUsdCompact(mcData.summary.p90_ending_cash_usd)}
-                        deltaTone="positive"
-                        sublabel="upside tail"
-                      />
-                      <LiquidKpiCard
-                        label="P10 Minimum Cash"
-                        value={formatUsdCompact(mcData.summary.p10_min_cash_usd)}
-                        sublabel={`${mcPaths.toLocaleString('en-US')} paths`}
-                      />
-                      <LiquidKpiCard
-                        label="Prob. Negative Cash"
-                        value={formatPct(mcData.summary.prob_negative_cash)}
-                        delta={`P10 Runway ${mcData.summary.p10_runway_months.toFixed(0)}M`}
-                        deltaTone={mcData.summary.prob_negative_cash === 0 ? 'positive' : 'negative'}
-                      />
-                    </div>
-                  ) : (
-                    <div className="font-mono-num text-xs text-zinc-500">
-                      Running Monte Carlo simulation ({mcPaths.toLocaleString('en-US')} paths)...
-                    </div>
-                  )
+                mcData={mcData}
+                mcPaths={mcPaths}
+                mcMetric={mcMetric}
+                onChangeMcMetric={setMcMetric}
+                tornadoTarget={tornadoTarget}
+                onChangeTornadoTarget={setTornadoTarget}
+                activePreset={activePreset}
+                localEntitiesCount={
+                  execData?.local_entities_count ??
+                  selectedBusinessLines.length * selectedCurrencies.length
                 }
-              >
-                <div className="space-y-10">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="cockpit-pill inline-flex rounded-full p-0.5">
-                      {(
-                        [
-                          ['cash', 'Ending Cash'],
-                          ['fcf', 'Free Cash Flow'],
-                          ['ebitda', 'EBITDA'],
-                          ['rev', 'Net Revenue'],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setMcMetric(k)}
-                          className={`cursor-pointer rounded-full px-3 py-1 text-[11px] transition-colors ${
-                            mcMetric === k
-                              ? 'bg-white/14 text-zinc-50'
-                              : 'text-zinc-400 hover:text-zinc-200'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => downloadCsv(mcData?.bands ?? [], 'monte_carlo_bands.csv')}
-                      className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-300"
-                    >
-                      <Download className="h-3 w-3" />
-                      Export Bands CSV
-                    </button>
-                  </div>
-
-                  <MonteCarloFanChart
-                    bands={mcData?.bands ?? []}
-                    metric={mcMetric}
-                    accent={theme.accent}
-                    glowRgb={theme.glowRgb}
-                  />
-
-                  <div className="pt-4">
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                      <div className="cockpit-pill inline-flex rounded-full p-0.5">
-                        {(
-                          [
-                            ['fcf', 'Cumulative FCF'],
-                            ['ebitda', 'Cumulative EBITDA'],
-                          ] as const
-                        ).map(([k, label]) => (
-                          <button
-                            key={k}
-                            type="button"
-                            onClick={() => setTornadoTarget(k)}
-                            className={`cursor-pointer rounded-full px-3 py-1 text-[11px] transition-colors ${
-                              tornadoTarget === k
-                                ? 'bg-white/14 text-zinc-50'
-                                : 'text-zinc-400 hover:text-zinc-200'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          downloadCsv(mcData?.tornado ?? [], `tornado_${tornadoTarget}.csv`)
-                        }
-                        className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-300"
-                      >
-                        <Download className="h-3 w-3" />
-                        Export Tornado CSV
-                      </button>
-                    </div>
-
-                    <TornadoChart
-                      rows={mcData?.tornado ?? []}
-                      targetLabel={
-                        tornadoTarget === 'fcf' ? 'Cumulative FCF' : 'Cumulative EBITDA'
-                      }
-                    />
-                  </div>
-                </div>
-              </CockpitStageLayout>
+              />
             ))}
 
           {/* tab 5: driver kpis / unit economics */}
           {activeTab === 'unit-economics' &&
             (unitData?.empty ? (
               <EmptyFilterState message={unitData.message} onReset={handleResetAll} />
-            ) : (
-              <CockpitStageLayout
+            ) : unitData ? (
+              <UnitEconomicsCockpitView
                 theme={theme}
-                kpiContent={
-                  unitData?.kpis ? (
-                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                      <LiquidKpiCard
-                        featured
-                        className="sm:col-span-2"
-                        label={`Active Users (${unitData.latest_period ?? ''})`}
-                        value={unitData.kpis.active_users.toLocaleString('en-US', {
-                          maximumFractionDigits: 0,
-                        })}
-                      />
-                      <LiquidKpiCard
-                        label="Weighted LTV / CAC"
-                        value={`${unitData.kpis.weighted_ltv_to_cac.toFixed(2)}x`}
-                        deltaTone="positive"
-                      />
-                      <LiquidKpiCard
-                        label="Weighted ARPU"
-                        value={`$${unitData.kpis.weighted_arpu_usd.toFixed(2)}`}
-                      />
-                      <LiquidKpiCard
-                        label="Weighted Take Rate"
-                        value={formatPct(unitData.kpis.weighted_take_rate, 2)}
-                      />
-                      <LiquidKpiCard
-                        label="Weighted Churn"
-                        value={formatPct(unitData.kpis.weighted_churn_rate, 2)}
-                      />
-                    </div>
-                  ) : null
+                unitData={unitData}
+                selectedBusinessLines={selectedBusinessLines}
+                activePreset={activePreset}
+                localEntitiesCount={
+                  execData?.local_entities_count ??
+                  selectedBusinessLines.length * selectedCurrencies.length
                 }
-              >
-                <div className="space-y-10">
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => downloadCsv(unitData?.rows ?? [], 'driver_kpis.csv')}
-                      className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-zinc-300"
-                    >
-                      <Download className="h-3 w-3" />
-                      Export Driver KPIs CSV
-                    </button>
-                  </div>
-
-                  <UnitEconomicsChart
-                    data={unitData?.ltv_cac_trend ?? []}
-                    businessLines={selectedBusinessLines}
-                    accent={theme.accent}
-                  />
-
-                  <div className="overflow-x-auto">
-                    <h4 className="mb-3 text-xs font-medium tracking-[0.12em] uppercase text-zinc-400">
-                      Segment Unit Economics (Window Average)
-                    </h4>
-                    <table className="font-mono-num w-full text-right text-xs">
-                      <thead>
-                        <tr className="border-b border-white/[0.08] text-[10px] uppercase text-zinc-500">
-                          <th className="py-2 text-left">Business Line</th>
-                          <th className="px-2 py-2 text-left">Region</th>
-                          <th className="px-2 py-2">Users</th>
-                          <th className="px-2 py-2">ARPU</th>
-                          <th className="px-2 py-2">Take Rate</th>
-                          <th className="px-2 py-2">Churn</th>
-                          <th className="px-2 py-2">CAC</th>
-                          <th className="px-2 py-2">LTV Proxy</th>
-                          <th className="py-2 pl-2">LTV / CAC</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/[0.04] text-zinc-300">
-                        {(unitData?.segment_summary ?? []).map((row) => (
-                          <tr
-                            key={`${row.business_line}-${row.currency}`}
-                            className="hover:bg-white/[0.025]"
-                          >
-                            <td className="py-2 text-left text-zinc-100">{row.business_line}</td>
-                            <td className="px-2 py-2 text-left text-zinc-400">
-                              {row.region} ({row.currency})
-                            </td>
-                            <td className="px-2 py-2">
-                              {row.avg_active_users.toLocaleString('en-US', {
-                                maximumFractionDigits: 0,
-                              })}
-                            </td>
-                            <td className="px-2 py-2">${row.actual_arpu_usd.toFixed(2)}</td>
-                            <td className="px-2 py-2">{formatPct(row.actual_take_rate, 2)}</td>
-                            <td className="px-2 py-2">{formatPct(row.actual_churn_rate, 2)}</td>
-                            <td className="px-2 py-2">{formatUsdExact(row.actual_cac_usd)}</td>
-                            <td className="px-2 py-2">
-                              {formatUsdExact(row.actual_ltv_proxy_usd)}
-                            </td>
-                            <td className="py-2 pl-2 text-emerald-400">
-                              {row.actual_ltv_to_cac.toFixed(2)}x
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </CockpitStageLayout>
+              />
+            ) : (
+              <div className="font-mono-num flex h-[60vh] items-center justify-center text-xs text-zinc-500">
+                Loading unit economics...
+              </div>
             ))}
         </div>
       </section>
