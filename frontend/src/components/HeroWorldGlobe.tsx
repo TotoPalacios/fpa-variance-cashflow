@@ -55,8 +55,8 @@ const TARGET_ROTATIONS: Record<HighlightKey, [number, number]> = {
   ARG: [58, 48],
 };
 
-// initial western hemisphere angle with slight southern tilt showing all 4 territories
-const ALL_INITIAL_ROTATION: [number, number] = [62, 16];
+// initial western hemisphere angle tilted slightly south so argentina and us both read prominently
+const ALL_INITIAL_ROTATION: [number, number] = [64, 23];
 const SPIN_DEG_PER_SEC = 8.0;
 const TRANSITION_MS = 900;
 
