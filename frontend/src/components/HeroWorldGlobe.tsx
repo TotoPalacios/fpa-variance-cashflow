@@ -55,9 +55,11 @@ const TARGET_ROTATIONS: Record<HighlightKey, [number, number]> = {
   ARG: [58, 48],
 };
 
-// initial western hemisphere angle tilted slightly south so argentina and us both read prominently
-const ALL_INITIAL_ROTATION: [number, number] = [64, 23];
-const SPIN_DEG_PER_SEC = 8.0;
+// smooth oscillation endpoints framing the americas between us and argentina
+const ALL_SWEEP_US: [number, number] = [94, -34];
+const ALL_SWEEP_ARG: [number, number] = [58, 44];
+const ALL_SWEEP_PERIOD_SEC = 18;
+const ALL_INITIAL_ROTATION: [number, number] = [74, 10];
 const TRANSITION_MS = 900;
 
 // map iso numeric ids in world-atlas countries-50m to target country keys
@@ -179,6 +181,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
     toLambda: number;
     toPhi: number;
     locked: boolean;
+    sweepPhase: number;
   }>({
     lambda: ALL_INITIAL_ROTATION[0],
     phi: ALL_INITIAL_ROTATION[1],
@@ -190,6 +193,7 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
     toLambda: ALL_INITIAL_ROTATION[0],
     toPhi: ALL_INITIAL_ROTATION[1],
     locked: false,
+    sweepPhase: Math.PI * 0.56,
   });
 
   // update target mode and trigger smooth rotation transition on hero pill clicks
@@ -204,6 +208,13 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
       if (reducedMotion) {
         st.lambda = ALL_INITIAL_ROTATION[0];
         st.phi = ALL_INITIAL_ROTATION[1];
+      } else {
+        // resume smoothly from closest point along the us <-> argentina arc
+        const u = Math.max(
+          0,
+          Math.min(1, (st.phi - ALL_SWEEP_US[1]) / (ALL_SWEEP_ARG[1] - ALL_SWEEP_US[1])),
+        );
+        st.sweepPhase = Math.acos(1 - 2 * u);
       }
       return;
     }
@@ -411,10 +422,15 @@ export function HeroWorldGlobe({ theme }: HeroWorldGlobeProps) {
 
       if (st.mode === 'GLOBAL') {
         if (!reducedMotion) {
-          // continuous smooth 360-degree west-to-east planet spin
-          st.lambda = ((st.lambda - dtSec * SPIN_DEG_PER_SEC) % 360 + 540) % 360 - 180;
-          // gently settle southern tilt back toward initial 16 deg when returning from a country
-          st.phi += (ALL_INITIAL_ROTATION[1] - st.phi) * Math.min(dtSec * 3.0, 1);
+          // smooth sinusoidal pan strictly between us and argentina camera angles
+          st.sweepPhase =
+            (st.sweepPhase + (dtSec * Math.PI * 2) / ALL_SWEEP_PERIOD_SEC) % (Math.PI * 2);
+          const u = 0.5 - 0.5 * Math.cos(st.sweepPhase);
+          const targetLambda = ALL_SWEEP_US[0] + (ALL_SWEEP_ARG[0] - ALL_SWEEP_US[0]) * u;
+          const targetPhi = ALL_SWEEP_US[1] + (ALL_SWEEP_ARG[1] - ALL_SWEEP_US[1]) * u;
+          const blend = Math.min(dtSec * 4.0, 1);
+          st.lambda += shortestAngleDelta(st.lambda, targetLambda) * blend;
+          st.phi += (targetPhi - st.phi) * blend;
         }
       } else if (st.animStartMs !== null) {
         const elapsed = nowMs - st.animStartMs;
