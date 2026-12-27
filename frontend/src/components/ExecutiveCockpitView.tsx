@@ -733,10 +733,8 @@ export function ExecutiveCockpitView({
                         }
                   }
                   transition={{ duration: reducedMotion ? 0.2 : 0.55, ease: EASE_OUT_EXPO }}
-                  className={`h-full w-full select-none ${
-                    theme.key === 'BR'
-                      ? 'bg-[#06080E] object-contain object-bottom'
-                      : 'object-cover object-center'
+                  className={`h-full w-full object-cover select-none ${
+                    theme.key === 'BR' ? 'object-bottom' : 'object-center'
                   }`}
                 />
               ) : (
