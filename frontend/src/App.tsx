@@ -406,9 +406,9 @@ export default function App() {
         id="cockpit"
         className="relative z-10 min-h-screen bg-[#050507] pb-24"
       >
-        {/* compact sticky translucent borderless top bar */}
-        <div className="sticky top-0 z-30 bg-[#050507]/82 backdrop-blur-2xl">
-          <div className="flex h-[44px] w-full flex-wrap items-center justify-between gap-3 px-6">
+        {/* compact sticky translucent top bar with subtle hairline row dividers */}
+        <div className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#06070B]/88 backdrop-blur-2xl">
+          <div className="flex h-[46px] w-full flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-6">
             {/* 5 cockpit tabs */}
             <nav className="flex items-center gap-1 overflow-x-auto sm:gap-2">
               {TABS.map((t) => {
@@ -669,9 +669,9 @@ export default function App() {
                       key={opt.currency}
                       type="button"
                       onClick={() => setSelectedCurrencies([opt.currency])}
-                      className={`font-mono-num cursor-pointer rounded-full px-2.5 py-1 text-[11px] transition-colors ${
+                      className={`font-mono-num cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] transition-colors ${
                         isSingle
-                          ? 'font-medium'
+                          ? 'font-semibold ring-1 ring-white/85'
                           : 'text-zinc-400 hover:text-zinc-100'
                       }`}
                       style={

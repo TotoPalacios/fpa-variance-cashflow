@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -18,10 +19,7 @@ import {
   formatUsdCompact,
   formatUsdExact,
 } from '../lib/format';
-import {
-  LANDMARK_VIEWPORT_CONFIG,
-  type RegionTheme,
-} from '../lib/regions';
+import type { RegionTheme } from '../lib/regions';
 import type {
   ExecutiveResponse,
   QuarterlyVarianceRow,
@@ -54,8 +52,7 @@ function formatAxisMonth(period?: string): string {
   const [y, m] = period.split('-');
   const idx = Number(m) - 1;
   if (!y || Number.isNaN(idx) || idx < 0 || idx > 11) return period;
-  if (idx === 0) return `${MONTH_NAMES[idx]} '${y.slice(2)}`;
-  if (idx === 11) return `${MONTH_NAMES[idx]} '${y.slice(2)}`;
+  if (idx === 0 || idx === 11) return `${MONTH_NAMES[idx]} '${y.slice(2)}`;
   return MONTH_NAMES[idx];
 }
 
@@ -68,23 +65,9 @@ function formatCompactMillions(v: number): string {
   return `$${v.toFixed(0)}`;
 }
 
-// build smooth cubic bezier spline path using catmull-rom to cubic conversion
-function buildSmoothSpline(pts: { x: number; y: number }[]): string {
-  if (pts.length === 0) return '';
-  if (pts.length === 1) return `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
-  let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(i - 1, 0)];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[Math.min(i + 2, pts.length - 1)];
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
-  }
-  return d;
+function shortSegmentName(name: string): string {
+  if (name === 'Merchant Services') return 'Merchant';
+  return name;
 }
 
 function SparklineArea({
@@ -96,9 +79,9 @@ function SparklineArea({
   color: string;
   id: string;
 }) {
-  const w = 128;
+  const w = 132;
   const h = 44;
-  const padX = 4;
+  const padX = 5;
   const padY = 6;
 
   if (values.length < 2) {
@@ -114,30 +97,42 @@ function SparklineArea({
     y: padY + (1 - (v - minVal) / span) * (h - padY * 2),
   }));
 
-  const lineD = buildSmoothSpline(pts);
+  // crisp financial sparkline path matching reference silhouette
+  const lineD = pts
+    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`)
+    .join(' ');
   const last = pts[pts.length - 1];
   const areaD = `${lineD} L ${last.x.toFixed(2)} ${h} L ${pts[0].x.toFixed(2)} ${h} Z`;
   const gradId = `spark-grad-${id}`;
+  const glowId = `spark-glow-${id}`;
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-[44px] w-full overflow-visible">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.22} />
+          <stop offset="0%" stopColor={color} stopOpacity={0.28} />
           <stop offset="100%" stopColor={color} stopOpacity={0} />
         </linearGradient>
+        <filter id={glowId} x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="2.2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
       </defs>
       <path d={areaD} fill={`url(#${gradId})`} />
       <path
         d={lineD}
         fill="none"
         stroke={color}
-        strokeWidth={1.6}
+        strokeWidth={1.7}
         strokeLinecap="round"
         strokeLinejoin="round"
+        filter={`url(#${glowId})`}
       />
-      <circle cx={last.x} cy={last.y} r={5} fill={color} fillOpacity={0.28} />
-      <circle cx={last.x} cy={last.y} r={2.3} fill={color} />
+      <circle cx={last.x} cy={last.y} r={5.5} fill={color} fillOpacity={0.32} />
+      <circle cx={last.x} cy={last.y} r={2.5} fill={color} />
     </svg>
   );
 }
@@ -160,8 +155,8 @@ function GlassKpiSparkCard({
   sparkId: string;
 }) {
   return (
-    <div className="liquid-glass-8 flex flex-1 items-center justify-between gap-2 px-4 py-3">
-      <div className="min-w-0 flex-[0_0_56%]">
+    <div className="cockpit-card flex flex-1 items-center justify-between gap-2 px-4 py-3">
+      <div className="min-w-0 flex-[0_0_54%]">
         <div className="truncate text-[10.5px] font-medium tracking-[0.08em] uppercase text-[#9AA3B2]">
           {label}
         </div>
@@ -175,10 +170,71 @@ function GlassKpiSparkCard({
           {subtitle}
         </div>
       </div>
-      <div className="flex min-w-0 flex-[0_0_44%] items-center justify-end">
+      <div className="flex min-w-0 flex-[0_0_46%] items-center justify-end">
         <SparklineArea values={sparkValues} color={sparkColor} id={sparkId} />
       </div>
     </div>
+  );
+}
+
+interface CalloutLabelProps {
+  viewBox?: { x?: number; y?: number };
+  title: string;
+  subtitle: string;
+  align?: 'center' | 'right';
+}
+
+// anchored glass callout tag rendered directly above peak and latest chart dots
+function ChartCalloutTag({ viewBox, title, subtitle, align = 'center' }: CalloutLabelProps) {
+  const cx = viewBox?.x ?? 0;
+  const cy = viewBox?.y ?? 0;
+  const boxW = 132;
+  const boxH = 38;
+  const offsetX = align === 'right' ? cx - boxW + 8 : cx - boxW / 2;
+  const boxY = Math.max(cy - boxH - 14, 4);
+
+  return (
+    <g pointerEvents="none">
+      <line
+        x1={cx}
+        y1={boxY + boxH}
+        x2={cx}
+        y2={cy - 5}
+        stroke="rgba(255, 255, 255, 0.22)"
+        strokeWidth={1}
+      />
+      <rect
+        x={offsetX}
+        y={boxY}
+        width={boxW}
+        height={boxH}
+        rx={7}
+        fill="rgba(20, 24, 34, 0.92)"
+        stroke="rgba(255, 255, 255, 0.16)"
+        strokeWidth={1}
+      />
+      <text
+        x={offsetX + boxW / 2}
+        y={boxY + 15}
+        textAnchor="middle"
+        fill="#F4F6F9"
+        fontSize="10.5"
+        fontWeight={600}
+        fontFamily="JetBrains Mono, monospace"
+      >
+        {title}
+      </text>
+      <text
+        x={offsetX + boxW / 2}
+        y={boxY + 29}
+        textAnchor="middle"
+        fill="#9AA3B2"
+        fontSize="9.5"
+        fontFamily="JetBrains Mono, monospace"
+      >
+        {subtitle}
+      </text>
+    </g>
   );
 }
 
@@ -199,14 +255,10 @@ function MainTrendTooltip({
   const row = payload[0].payload;
   return (
     <div
-      className="font-mono-num rounded-xl px-3.5 py-2.5 text-xs backdrop-blur-md"
-      style={{
-        backgroundColor: 'rgba(12, 14, 18, 0.88)',
-        border: 'none',
-        boxShadow: 'none',
-      }}
+      className="font-mono-num rounded-xl border border-white/15 px-3.5 py-2.5 text-xs backdrop-blur-md"
+      style={{ backgroundColor: 'rgba(12, 14, 18, 0.92)' }}
     >
-      <div className="mb-1.5 text-[11px] font-medium tracking-wider text-zinc-300">
+      <div className="mb-1.5 text-[11px] font-medium tracking-wider text-zinc-200">
         {formatMonthLabel(label)}
       </div>
       <div className="space-y-1">
@@ -251,20 +303,19 @@ function SegmentStackedBar({ rows }: { rows: SegmentShareRow[] }) {
           <div
             key={row.segment}
             style={{ width: `${Math.max(row.share_pct * 100, 8)}%` }}
-            className="truncate text-[9.5px] font-medium tracking-[0.02em] text-[#9AA3B2]"
+            className="truncate text-[10.5px] font-medium text-[#CBD5E1]"
             title={row.segment}
           >
-            {row.segment}
+            {shortSegmentName(row.segment)}
           </div>
         ))}
       </div>
 
-      {/* thick rounded pill-like 100% stacked bar */}
-      <div className="flex h-[26px] w-full gap-[2px] overflow-hidden rounded-lg">
+      {/* thick rounded 100% stacked segment bar */}
+      <div className="flex h-[28px] w-full gap-[2px] overflow-hidden rounded-[7px]">
         {rows.map((row, idx) => {
           const pct = Math.max(row.share_pct * 100, 0);
           const color = SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
-          const textDark = idx === 0;
           return (
             <div
               key={row.segment}
@@ -273,9 +324,7 @@ function SegmentStackedBar({ rows }: { rows: SegmentShareRow[] }) {
                 width: `${pct}%`,
                 backgroundColor: color,
               }}
-              className={`font-mono-num flex h-full items-center justify-center rounded-sm text-[11px] font-semibold transition-all duration-300 ${
-                textDark ? 'text-[#071018]' : 'text-[#F4F6F9]'
-              }`}
+              className="font-mono-num flex h-full items-center justify-start pl-2.5 text-[11px] font-bold text-[#071018] transition-all duration-300"
             >
               {pct >= 12 ? `${pct.toFixed(0)}%` : ''}
             </div>
@@ -292,53 +341,53 @@ function QuarterlyVarianceBars({ rows }: { rows: QuarterlyVarianceRow[] }) {
   }
 
   const maxAbs = Math.max(...rows.map((r) => Math.abs(r.variance_pct)), 0.015);
-  const barAreaHalfPx = 30;
+  const barAreaHalfPx = 22;
 
   return (
     <div className="flex h-full flex-col justify-end">
-      <div className="relative grid flex-1 grid-cols-4 items-center gap-3 pt-4 pb-1">
+      <div className="relative grid flex-1 grid-cols-4 items-center gap-3 pt-2 pb-0">
         {/* subtle horizontal zero baseline */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 left-0 top-1/2 h-[1px]"
-          style={{ backgroundColor: 'rgba(255, 255, 255, 0.18)' }}
+          className="pointer-events-none absolute right-0 left-0 top-[44px] h-[1px]"
+          style={{ backgroundColor: 'rgba(255, 255, 255, 0.16)' }}
         />
 
         {rows.map((row) => {
           const isPos = row.variance_pct >= 0;
           const barH = Math.max(Math.round((Math.abs(row.variance_pct) / maxAbs) * barAreaHalfPx), 4);
-          const color = isPos ? '#5BB5D5' : '#E05A5A';
+          const color = isPos ? '#6FC4DE' : '#E05A5A';
 
           return (
-            <div key={row.quarter} className="relative flex h-full flex-col items-center justify-center">
-              <div className="relative flex h-[78px] w-full items-center justify-center">
+            <div key={row.quarter} className="relative flex h-full flex-col items-center justify-start">
+              <div className="relative h-[88px] w-full">
                 {isPos ? (
                   <div
-                    className="absolute bottom-1/2 flex flex-col items-center"
-                    style={{ marginBottom: '0px' }}
+                    className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center"
+                    style={{ bottom: '44px' }}
                   >
                     <span
-                      className="font-mono-num mb-1 text-[10px] font-medium"
+                      className="font-mono-num mb-1 text-[10.5px] font-semibold leading-none"
                       style={{ color }}
                     >
                       {formatSignedPct(row.variance_pct, 1)}
                     </span>
                     <div
-                      className="w-5 rounded-t-[4px] transition-all duration-300"
+                      className="w-8 rounded-t-[4px] transition-all duration-300 sm:w-9"
                       style={{ height: `${barH}px`, backgroundColor: color }}
                     />
                   </div>
                 ) : (
                   <div
-                    className="absolute top-1/2 flex flex-col items-center"
-                    style={{ marginTop: '0px' }}
+                    className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center"
+                    style={{ top: '44px' }}
                   >
                     <div
-                      className="w-5 rounded-b-[4px] transition-all duration-300"
+                      className="w-8 rounded-b-[4px] transition-all duration-300 sm:w-9"
                       style={{ height: `${barH}px`, backgroundColor: color }}
                     />
                     <span
-                      className="font-mono-num mt-1 text-[10px] font-medium"
+                      className="font-mono-num mt-1 text-[10.5px] font-semibold leading-none"
                       style={{ color }}
                     >
                       {formatSignedPct(row.variance_pct, 1)}
@@ -346,7 +395,7 @@ function QuarterlyVarianceBars({ rows }: { rows: QuarterlyVarianceRow[] }) {
                   </div>
                 )}
               </div>
-              <div className="font-mono-num mt-0.5 text-[10px] text-[#7B8494]">
+              <div className="font-mono-num mt-1 text-[10px] leading-none text-[#8B95A5]">
                 {row.label}
               </div>
             </div>
@@ -365,7 +414,6 @@ export function ExecutiveCockpitView({
   onChangeCadence,
 }: ExecutiveCockpitViewProps) {
   const reducedMotion = Boolean(useReducedMotion());
-  const cfg = LANDMARK_VIEWPORT_CONFIG[theme.key];
   const monthly = useMemo(() => execData.monthly_statements ?? [], [execData.monthly_statements]);
   const kpis = execData.kpis;
 
@@ -376,23 +424,25 @@ export function ExecutiveCockpitView({
     return first === last ? first : `${first} - ${last}`;
   }, [monthly]);
 
-  const peakRevRow = useMemo(() => {
-    if (!monthly.length) return null;
-    return monthly.reduce((best, cur) =>
+  const latestRevRow = monthly.length ? monthly[monthly.length - 1] : null;
+
+  // pick distinct peak callout point (prior-year peak when latest month is also overall peak)
+  const midCalloutRow = useMemo(() => {
+    if (monthly.length < 4) return null;
+    const overallPeak = monthly.reduce((best, cur) =>
       cur.net_revenue_usd > best.net_revenue_usd ? cur : best,
     );
-  }, [monthly]);
+    if (latestRevRow && overallPeak.period !== latestRevRow.period) {
+      return { row: overallPeak, prefix: 'Peak Rev' };
+    }
+    const priorSlice = monthly.slice(0, Math.min(12, Math.max(monthly.length - 4, 1)));
+    const priorPeak = priorSlice.reduce((best, cur) =>
+      cur.net_revenue_usd > best.net_revenue_usd ? cur : best,
+    );
+    return { row: priorPeak, prefix: 'Peak Rev' };
+  }, [monthly, latestRevRow]);
 
-  const latestRevRow = monthly.length ? monthly[monthly.length - 1] : null;
   const lastIdx = Math.max(monthly.length - 1, 0);
-
-  // multi-stop smoothstep perimeter mask eliminating hard edges and mach banding
-  const t1 = Math.max(4, Math.round(cfg.maskLeftTransparentPct * 0.5));
-  const t2 = cfg.maskLeftTransparentPct;
-  const t3 = Math.round((cfg.maskLeftTransparentPct + cfg.maskLeftSolidPct) * 0.45);
-  const t4 = Math.round((cfg.maskLeftTransparentPct + cfg.maskLeftSolidPct) * 0.72);
-  const t5 = cfg.maskLeftSolidPct;
-  const maskCss = `linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.04) 4%, rgba(0,0,0,0.16) 9%, rgba(0,0,0,0.42) 15%, rgba(0,0,0,0.76) 21%, rgba(0,0,0,1) 26%, rgba(0,0,0,1) 88%, rgba(0,0,0,0.65) 95%, rgba(0,0,0,0) 100%), linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.05) ${t1}%, rgba(0,0,0,0.18) ${t2}%, rgba(0,0,0,0.45) ${t3}%, rgba(0,0,0,0.78) ${t4}%, rgba(0,0,0,1) ${t5}%, rgba(0,0,0,1) 96%, rgba(0,0,0,0.85) 100%)`;
 
   const revSeries = monthly.map((r) => r.net_revenue_usd);
   const ebitdaSeries = monthly.map((r) => r.ebitda_usd);
@@ -405,114 +455,10 @@ export function ExecutiveCockpitView({
 
   return (
     <div className="relative w-full bg-[#050507]">
-      {/* single-viewport widescreen 3-zone executive cockpit */}
-      <div className="relative w-full overflow-x-clip lg:h-[calc(100vh-88px)] lg:min-h-[600px]">
-        {/* single unified ambient sky bloom in primary region hue (no competing secondary wash) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 bottom-0 left-0 z-0"
-          style={{
-            background: `radial-gradient(ellipse 56% 78% at 80% 48%, rgba(${theme.glowRgb}, 0.11) 0%, rgba(${theme.glowRgb}, 0.04) 48%, rgba(5, 5, 7, 0) 80%)`,
-            transition: reducedMotion ? 'none' : 'background 500ms cubic-bezier(0.22, 1, 0.36, 1)',
-          }}
-        />
-
-        {/* zone 3: seamless frameless cad landmark backdrop with per-country optical centering */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-0 bottom-0 z-0 hidden w-[46vw] overflow-hidden select-none lg:block"
-          style={{
-            mixBlendMode: 'screen',
-          }}
-        >
-          <AnimatePresence mode="wait">
-            {theme.bgImage ? (
-              <motion.div
-                key={theme.key}
-                className="absolute inset-0"
-                style={{
-                  maskImage: maskCss,
-                  WebkitMaskImage: maskCss,
-                  maskComposite: 'intersect',
-                  WebkitMaskComposite: 'source-in',
-                }}
-                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 10 }}
-                animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
-                exit={
-                  reducedMotion
-                    ? { opacity: 0, transition: { duration: 0.22 } }
-                    : {
-                        opacity: 0,
-                        x: -6,
-                        transition: { duration: 0.28, ease: [0.4, 0, 1, 1] },
-                      }
-                }
-                transition={{ duration: reducedMotion ? 0.22 : 0.5, ease: EASE_OUT_EXPO }}
-              >
-                <div
-                  style={{
-                    position: 'absolute',
-                    bottom: `${cfg.bottomOffsetPx}px`,
-                    // map viewport target_x_vw into local coordinates inside the right 46vw container
-                    left: `${((cfg.targetXVw - 54) / 46) * 100}%`,
-                    height: `${cfg.heightVh}vh`,
-                    transform: `translateX(-${cfg.focalXPct}%)`,
-                  }}
-                >
-                  <img
-                    src={theme.bgImage}
-                    alt=""
-                    decoding="async"
-                    style={{
-                      display: 'block',
-                      height: '100%',
-                      width: 'auto',
-                      maxWidth: 'none',
-                      opacity: 0.96,
-                      filter: 'saturate(0.88) contrast(1.06)',
-                    }}
-                  />
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="GLOBAL"
-                className="relative h-full w-full"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)',
-                  backgroundSize: '48px 48px',
-                  maskImage: maskCss,
-                  WebkitMaskImage: maskCss,
-                  maskComposite: 'intersect',
-                  WebkitMaskComposite: 'source-in',
-                }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                transition={{ duration: reducedMotion ? 0.2 : 0.5, ease: EASE_OUT_EXPO }}
-              />
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* faint unboxed regional micro-telemetry in top-right dark sky */}
-        <div
-          aria-hidden="true"
-          className="font-mono-num pointer-events-none absolute top-3 right-6 z-10 hidden text-right text-[9.5px] leading-relaxed tracking-[0.14em] uppercase lg:block"
-          style={{
-            color: 'rgba(203, 213, 225, 0.42)',
-            background: 'transparent',
-            border: 'none',
-          }}
-        >
-          <div>{activePreset.toUpperCase()} SCENARIO ACTIVE</div>
-          <div>LOCAL ENTITIES: {execData.local_entities_count ?? 0}</div>
-        </div>
-
-        {/* 3-zone foreground grid: left kpis (~23%) | center analytics (~50%) | open landmark (~27%) */}
-        <div className="relative z-10 grid h-full w-full grid-cols-1 gap-3.5 px-6 pt-3 pb-5 lg:grid-cols-[minmax(268px,23%)_minmax(520px,50%)_1fr]">
-          {/* zone 1: vertical stack of 5 equal-height borderless 8% glass kpi cards */}
+      {/* single-viewport widescreen 3-zone executive cockpit matching mockup */}
+      <div className="relative w-full lg:h-[calc(100vh-92px)] lg:min-h-[620px]">
+        <div className="grid h-full w-full grid-cols-1 gap-3.5 px-6 pt-4 pb-5 lg:grid-cols-[minmax(268px,23%)_minmax(520px,51%)_minmax(280px,26%)]">
+          {/* zone 1: vertical stack of 5 equal-height bordered glass kpi cards */}
           <div className="flex h-full flex-col gap-3">
             <GlassKpiSparkCard
               label="Net Revenue (USD)"
@@ -561,12 +507,12 @@ export function ExecutiveCockpitView({
             />
           </div>
 
-          {/* zone 2: center analytics stack (70% trend chart + 30% segment & variance panel) */}
+          {/* zone 2: center analytics stack (70% trend chart + 30% segment & variance card) */}
           <div className="flex h-full min-w-0 flex-col gap-3.5">
-            {/* upper panel (~70% height): primary performance trend chart */}
-            <div className="liquid-glass-8 flex min-h-[340px] flex-[7] flex-col px-5 pt-4 pb-3">
+            {/* upper panel (~70% height): glowing performance trend chart with anchored callouts */}
+            <div className="cockpit-card flex min-h-[340px] flex-[7] flex-col px-5 pt-4 pb-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[11px] font-medium tracking-[0.09em] uppercase text-[#9AA3B2]">
+                <h3 className="text-[11px] font-semibold tracking-[0.09em] uppercase text-[#E2E8F0]">
                   Net Revenue &amp; EBITDA Performance ({yearRangeLabel})
                 </h3>
                 <div className="font-mono-num flex flex-wrap items-center gap-4 text-[11px] text-[#9AA3B2]">
@@ -581,55 +527,34 @@ export function ExecutiveCockpitView({
                   <span className="flex items-center gap-1.5">
                     <span
                       className="h-0 w-3.5 border-t border-dashed"
-                      style={{ borderColor: 'rgba(203, 213, 225, 0.45)' }}
+                      style={{ borderColor: 'rgba(203, 213, 225, 0.5)' }}
                     />
                     Budget
                   </span>
                 </div>
               </div>
 
-              {/* borderless frosted 8% glass dynamic callout tags */}
-              {(peakRevRow || latestRevRow) && (
-                <div className="font-mono-num mb-1.5 flex flex-wrap items-center gap-2 text-[10.5px]">
-                  {peakRevRow && (
-                    <span
-                      className="rounded-full px-2.5 py-0.5 text-[#F4F6F9]"
-                      style={{ backgroundColor: 'rgba(255, 255, 255, 0.08)', border: 'none' }}
-                    >
-                      Peak Rev:{' '}
-                      <span className="text-[#5BB5D5]">
-                        {formatUsdCompact(peakRevRow.net_revenue_usd)}
-                      </span>{' '}
-                      <span className="text-[#9AA3B2]">({formatMonthLabel(peakRevRow.period)})</span>
-                    </span>
-                  )}
-                  {latestRevRow && (
-                    <span
-                      className="rounded-full px-2.5 py-0.5 text-[#F4F6F9]"
-                      style={{ backgroundColor: 'rgba(255, 255, 255, 0.08)', border: 'none' }}
-                    >
-                      Latest:{' '}
-                      <span className="text-[#F4F6F9]">
-                        {formatUsdCompact(latestRevRow.net_revenue_usd)}
-                      </span>{' '}
-                      <span className="text-[#9AA3B2]">({formatMonthLabel(latestRevRow.period)})</span>
-                    </span>
-                  )}
-                </div>
-              )}
-
               <div className="min-h-0 flex-1">
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={monthly} margin={{ top: 10, right: 28, left: 0, bottom: 2 }}>
+                  <ComposedChart data={monthly} margin={{ top: 44, right: 28, left: 0, bottom: 2 }}>
                     <defs>
                       <linearGradient id="execRevFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="rgba(91, 181, 213, 0.22)" />
+                        <stop offset="0%" stopColor="rgba(91, 181, 213, 0.30)" />
+                        <stop offset="75%" stopColor="rgba(91, 181, 213, 0.05)" />
                         <stop offset="100%" stopColor="rgba(91, 181, 213, 0)" />
                       </linearGradient>
                       <linearGradient id="execEbitdaFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="rgba(226, 93, 82, 0.18)" />
+                        <stop offset="0%" stopColor="rgba(226, 93, 82, 0.26)" />
+                        <stop offset="75%" stopColor="rgba(226, 93, 82, 0.04)" />
                         <stop offset="100%" stopColor="rgba(226, 93, 82, 0)" />
                       </linearGradient>
+                      <filter id="execLineGlow" x="-10%" y="-25%" width="120%" height="150%">
+                        <feGaussianBlur stdDeviation="3" result="blur" />
+                        <feMerge>
+                          <feMergeNode in="blur" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
                     </defs>
                     <CartesianGrid vertical={false} stroke="rgba(255, 255, 255, 0.06)" />
                     <XAxis
@@ -639,7 +564,7 @@ export function ExecutiveCockpitView({
                       minTickGap={28}
                       tickFormatter={(v: string) => formatAxisMonth(v)}
                       tick={{
-                        fill: '#7B8494',
+                        fill: '#8B95A5',
                         fontSize: 11,
                         fontFamily: 'JetBrains Mono, monospace',
                       }}
@@ -647,11 +572,11 @@ export function ExecutiveCockpitView({
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      width={54}
+                      width={52}
                       tickFormatter={(v: number) => formatCompactMillions(v)}
-                      domain={[0, (dataMax: number) => dataMax * 1.12]}
+                      domain={[0, (dataMax: number) => dataMax * 1.18]}
                       tick={{
-                        fill: '#7B8494',
+                        fill: '#8B95A5',
                         fontSize: 11,
                         fontFamily: 'JetBrains Mono, monospace',
                       }}
@@ -668,100 +593,207 @@ export function ExecutiveCockpitView({
                       type="monotone"
                       dataKey="net_revenue_usd"
                       stroke="#5BB5D5"
-                      strokeWidth={2.2}
+                      strokeWidth={2.4}
                       fill="url(#execRevFill)"
+                      filter="url(#execLineGlow)"
                       isAnimationActive={false}
                       dot={(props) => {
                         if (props.index !== lastIdx) return <g key={`rev-d-${props.index}`} />;
                         return (
                           <g key={`rev-last-${props.index}`}>
-                            <circle cx={props.cx} cy={props.cy} r={6} fill="rgba(91, 181, 213, 0.28)" />
-                            <circle cx={props.cx} cy={props.cy} r={3} fill="#5BB5D5" />
+                            <circle cx={props.cx} cy={props.cy} r={7} fill="rgba(91, 181, 213, 0.35)" />
+                            <circle cx={props.cx} cy={props.cy} r={3.5} fill="#5BB5D5" />
                           </g>
                         );
                       }}
-                      activeDot={{ r: 4.5, fill: '#5BB5D5', stroke: '#F4F6F9', strokeWidth: 1.5 }}
+                      activeDot={{ r: 5, fill: '#5BB5D5', stroke: '#F4F6F9', strokeWidth: 1.5 }}
                     />
                     <Area
                       type="monotone"
                       dataKey="ebitda_usd"
                       stroke="#E25D52"
-                      strokeWidth={2.0}
+                      strokeWidth={2.2}
                       fill="url(#execEbitdaFill)"
+                      filter="url(#execLineGlow)"
                       isAnimationActive={false}
                       dot={(props) => {
                         if (props.index !== lastIdx) return <g key={`eb-d-${props.index}`} />;
                         return (
                           <g key={`eb-last-${props.index}`}>
-                            <circle cx={props.cx} cy={props.cy} r={5.5} fill="rgba(226, 93, 82, 0.28)" />
-                            <circle cx={props.cx} cy={props.cy} r={2.8} fill="#E25D52" />
+                            <circle cx={props.cx} cy={props.cy} r={6} fill="rgba(226, 93, 82, 0.35)" />
+                            <circle cx={props.cx} cy={props.cy} r={3} fill="#E25D52" />
                           </g>
                         );
                       }}
-                      activeDot={{ r: 4, fill: '#E25D52', stroke: '#F4F6F9', strokeWidth: 1.5 }}
+                      activeDot={{ r: 4.5, fill: '#E25D52', stroke: '#F4F6F9', strokeWidth: 1.5 }}
                     />
                     <Line
                       type="monotone"
                       dataKey="budget_net_revenue_usd"
-                      stroke="rgba(203, 213, 225, 0.35)"
-                      strokeWidth={1.2}
+                      stroke="rgba(203, 213, 225, 0.38)"
+                      strokeWidth={1.25}
                       strokeDasharray="4 4"
                       dot={false}
                       activeDot={{ r: 3, fill: '#CBD5E1', stroke: 'none' }}
                       isAnimationActive={false}
                     />
+                    {midCalloutRow && (
+                      <ReferenceDot
+                        x={midCalloutRow.row.period}
+                        y={midCalloutRow.row.net_revenue_usd}
+                        r={4}
+                        fill="#5BB5D5"
+                        stroke="#F4F6F9"
+                        strokeWidth={1.2}
+                        label={
+                          <ChartCalloutTag
+                            title={`${midCalloutRow.prefix}: ${formatUsdCompact(midCalloutRow.row.net_revenue_usd)}`}
+                            subtitle={`(${formatMonthLabel(midCalloutRow.row.period)})`}
+                            align="center"
+                          />
+                        }
+                      />
+                    )}
+                    {latestRevRow && (
+                      <ReferenceDot
+                        x={latestRevRow.period}
+                        y={latestRevRow.net_revenue_usd}
+                        r={0}
+                        fill="transparent"
+                        stroke="none"
+                        label={
+                          <ChartCalloutTag
+                            title={`Latest: ${formatUsdCompact(latestRevRow.net_revenue_usd)}`}
+                            subtitle={`(${formatMonthLabel(latestRevRow.period)})`}
+                            align="right"
+                          />
+                        }
+                      />
+                    )}
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             {/* lower panel (~30% height): segment share & quarterly budget variance */}
-            <div className="liquid-glass-8 flex min-h-[168px] flex-[3] flex-col justify-between px-5 py-3.5">
+            <div className="cockpit-card flex min-h-[172px] flex-[3] flex-col justify-between px-5 py-3.5">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[11px] font-medium tracking-[0.09em] uppercase text-[#9AA3B2]">
+                <h3 className="text-[11px] font-semibold tracking-[0.09em] uppercase text-[#E2E8F0]">
                   Revenue by Segment &amp; Quarterly Budget Variance
                 </h3>
                 <div className="font-mono-num flex flex-wrap items-center gap-2 text-[11px]">
                   <span
-                    className="rounded-full px-2.5 py-0.5"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                      color: ytdVar >= 0 ? '#46C993' : '#E05A5A',
-                      border: 'none',
-                    }}
+                    className={`rounded-md border px-2.5 py-0.5 font-medium ${
+                      ytdVar >= 0
+                        ? 'border-emerald-400/25 bg-emerald-500/15 text-[#46C993]'
+                        : 'border-rose-400/25 bg-rose-500/15 text-[#F87171]'
+                    }`}
                   >
                     YTD Variance: {formatSignedPct(ytdVar)}
                   </span>
                   <span
-                    className="rounded-full px-2.5 py-0.5"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                      color: momGrowth >= 0 ? '#46C993' : '#E05A5A',
-                      border: 'none',
-                    }}
+                    className={`rounded-md border px-2.5 py-0.5 font-medium ${
+                      momGrowth >= 0
+                        ? 'border-emerald-400/25 bg-emerald-500/15 text-[#46C993]'
+                        : 'border-rose-400/25 bg-rose-500/15 text-[#F87171]'
+                    }`}
                   >
                     MoM Growth: {formatSignedPct(momGrowth)}
                   </span>
                 </div>
               </div>
 
-              <div className="grid flex-1 grid-cols-1 items-center gap-7 sm:grid-cols-[44%_1fr]">
+              <div className="grid flex-1 grid-cols-1 items-center gap-5 sm:grid-cols-[46%_1fr]">
                 <SegmentStackedBar rows={execData.segment_share ?? []} />
-                <QuarterlyVarianceBars rows={execData.quarterly_variance ?? []} />
+                <div className="h-full sm:border-l sm:border-white/[0.08] sm:pl-5">
+                  <QuarterlyVarianceBars rows={execData.quarterly_variance ?? []} />
+                </div>
               </div>
             </div>
           </div>
 
-          {/* zone 3: open breathing space showcasing full-height frameless landmark */}
-          <div aria-hidden="true" className="hidden lg:block" />
+          {/* zone 3: dedicated full-height portrait region hub card */}
+          <div className="cockpit-card relative hidden h-full overflow-hidden bg-[#06080E] lg:block">
+            <AnimatePresence mode="wait">
+              {theme.bgImage ? (
+                <motion.img
+                  key={theme.key}
+                  src={theme.bgImage}
+                  alt={theme.label}
+                  decoding="async"
+                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.03 }}
+                  animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+                  exit={
+                    reducedMotion
+                      ? { opacity: 0, transition: { duration: 0.2 } }
+                      : {
+                          opacity: 0,
+                          scale: 1.015,
+                          transition: { duration: 0.26, ease: [0.4, 0, 1, 1] },
+                        }
+                  }
+                  transition={{ duration: reducedMotion ? 0.2 : 0.55, ease: EASE_OUT_EXPO }}
+                  className={`h-full w-full select-none ${
+                    theme.key === 'BR'
+                      ? 'bg-[#06080E] object-contain object-bottom'
+                      : 'object-cover object-center'
+                  }`}
+                />
+              ) : (
+                <motion.div
+                  key="GLOBAL"
+                  className="relative h-full w-full"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)',
+                    backgroundSize: '36px 36px',
+                  }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                  transition={{ duration: reducedMotion ? 0.2 : 0.45, ease: EASE_OUT_EXPO }}
+                >
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse 72% 62% at 50% 52%, rgba(200, 29, 24, 0.22) 0%, rgba(200, 29, 24, 0.05) 50%, rgba(6, 8, 14, 0.92) 85%)',
+                    }}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* subtle bottom dark vignette so pedestal anchors cleanly into card base */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(6, 8, 14, 0) 0%, rgba(6, 8, 14, 0.65) 100%)',
+              }}
+            />
+
+            {/* top-right region hub badge and live coordinate telemetry matching mockup */}
+            <div className="pointer-events-none absolute top-4 right-4 z-10 flex flex-col items-end text-right">
+              <div className="font-mono-num rounded-md border border-white/15 bg-[#090B12]/78 px-3 py-1 text-[10.5px] font-semibold tracking-[0.09em] uppercase text-[#F4F6F9] backdrop-blur-md">
+                {theme.hubBadge}
+              </div>
+              <div className="font-mono-num mt-2 space-y-0.5 text-[9.5px] tracking-[0.12em] uppercase text-slate-300/65">
+                <div>{theme.hubMetro}</div>
+                <div>{activePreset.toUpperCase()} SCENARIO ACTIVE</div>
+                <div>LOCAL ENTITIES: {execData.local_entities_count ?? 0}</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* below-fold full gaap statement table over pure obsidian */}
-      <div className="relative z-10 w-full bg-[#050507] px-6 pt-8 pb-16">
+      <div className="relative z-10 w-full bg-[#050507] px-6 pt-6 pb-16">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h4 className="text-[11px] font-medium tracking-[0.09em] uppercase text-[#9AA3B2]">
+            <h4 className="text-[11px] font-semibold tracking-[0.09em] uppercase text-[#9AA3B2]">
               Consolidated GAAP Statement ({execCadence})
             </h4>
             <div className="cockpit-pill inline-flex rounded-full p-0.5">
@@ -798,10 +830,10 @@ export function ExecutiveCockpitView({
           </button>
         </div>
 
-        <div className="liquid-glass-8 overflow-x-auto px-5 py-3">
+        <div className="cockpit-card overflow-x-auto px-5 py-3">
           <table className="font-mono-num w-full text-right text-xs">
             <thead>
-              <tr className="text-[10.5px] tracking-[0.08em] uppercase text-[#9AA3B2]">
+              <tr className="border-b border-white/[0.08] text-[10.5px] tracking-[0.08em] uppercase text-[#9AA3B2]">
                 <th className="py-2.5 pr-4 text-left">Period</th>
                 <th className="px-3 py-2.5">Net Rev</th>
                 <th className="px-3 py-2.5">Gross Profit</th>
@@ -813,7 +845,7 @@ export function ExecutiveCockpitView({
                 <th className="py-2.5 pl-3">Ending Cash</th>
               </tr>
             </thead>
-            <tbody className="text-zinc-300">
+            <tbody className="divide-y divide-white/[0.04] text-zinc-300">
               {(execCadence === 'monthly'
                 ? (execData.monthly_statements ?? [])
                 : (execData.quarterly_statements ?? [])

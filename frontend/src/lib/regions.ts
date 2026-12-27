@@ -8,6 +8,8 @@ export interface RegionTheme {
   label: string;
   eyebrow: string;
   telemetry: string;
+  hubBadge: string;
+  hubMetro: string;
   accent: string;
   accentDeep: string;
   accentText: string;
@@ -85,6 +87,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'Global Consolidated',
     eyebrow: 'USD CONSOLIDATED',
     telemetry: 'GLOBAL / USD - Consolidated',
+    hubBadge: 'GLOBAL HUB · CONSOLIDATED',
+    hubMetro: 'AMERICAS · 4 MARKETS',
     accent: '#C81D18',
     accentDeep: '#991512',
     accentText: '#FAFAFA',
@@ -97,6 +101,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'United States',
     eyebrow: 'UNITED STATES - USD',
     telemetry: 'NYC / USD - 40.69°N, 74.04°W',
+    hubBadge: 'US REGION HUB · NEW YORK',
+    hubMetro: 'NYC METRO · 40.69° N, 74.04° W',
     accent: '#E13A44',
     accentDeep: '#0A3161',
     accentText: '#FAFAFA',
@@ -104,8 +110,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     ambientSecondaryRgb: '225, 58, 68',
     strokeColor: '#FFFFFF',
     bgImage: '/bg/us.jpg',
-    bgPosition: 'right bottom',
-    bgOpacity: 0.78,
+    bgPosition: 'center center',
+    bgOpacity: 0.96,
   },
   ARG: {
     key: 'ARG',
@@ -113,14 +119,16 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'Argentina',
     eyebrow: 'ARGENTINA - ARS TO USD',
     telemetry: 'BUE / ARS - 34.60°S, 58.38°W',
+    hubBadge: 'ARG REGION HUB · BUENOS AIRES',
+    hubMetro: 'BA METRO · 34.60° S, 58.38° W',
     accent: '#74ACDF',
     accentDeep: '#4B86BD',
     accentText: '#050507',
     glowRgb: '116, 172, 223',
     strokeColor: '#FFFFFF',
     bgImage: '/bg/arg.jpg',
-    bgPosition: 'right bottom',
-    bgOpacity: 0.78,
+    bgPosition: 'center center',
+    bgOpacity: 0.96,
   },
   BR: {
     key: 'BR',
@@ -128,6 +136,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'Brazil',
     eyebrow: 'BRAZIL - BRL TO USD',
     telemetry: 'RIO / BRL - 22.95°S, 43.21°W',
+    hubBadge: 'BR REGION HUB · RIO DE JANEIRO',
+    hubMetro: 'RIO METRO · 22.95° S, 43.21° W',
     accent: '#009739',
     accentDeep: '#006B28',
     accentText: '#FAFAFA',
@@ -135,8 +145,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     ambientSecondaryRgb: '254, 221, 0',
     strokeColor: '#FEDD00',
     bgImage: '/bg/br.jpg',
-    bgPosition: 'right bottom',
-    bgOpacity: 0.8,
+    bgPosition: 'center center',
+    bgOpacity: 0.96,
   },
   MEX: {
     key: 'MEX',
@@ -144,6 +154,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     label: 'Mexico',
     eyebrow: 'MEXICO - MXN TO USD',
     telemetry: 'MEX / MXN - 20.68°N, 88.57°W',
+    hubBadge: 'MEX REGION HUB · YUCATAN',
+    hubMetro: 'YUCATAN · 20.68° N, 88.57° W',
     accent: '#CE1126',
     accentDeep: '#006847',
     accentText: '#FAFAFA',
@@ -151,8 +163,8 @@ export const REGION_THEMES: Record<RegionThemeKey, RegionTheme> = {
     ambientSecondaryRgb: '206, 17, 38',
     strokeColor: '#FFFFFF',
     bgImage: '/bg/mex.jpg',
-    bgPosition: 'right bottom',
-    bgOpacity: 0.8,
+    bgPosition: 'center center',
+    bgOpacity: 0.96,
   },
 };
 
