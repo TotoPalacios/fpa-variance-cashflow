@@ -147,40 +147,26 @@ input[type='range'].cockpit-slider::-webkit-slider-thumb:hover {
   transform: scale(1.2);
 }
 
-/* on-load staggered pixel dissolve animations for hero bottom mosaic seam */
-@keyframes mosaicTileSettle {
+/* subtle traveling light sweep along the hero-to-cockpit horizon seam */
+@keyframes horizonSweep {
   0% {
-    opacity: 0.96;
-    transform: translate3d(0, 14px, 0);
-    background-color: #050507;
-  }
-  45% {
-    opacity: 0.92;
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes mosaicTileDissolveOut {
-  0% {
-    opacity: 0.88;
-    transform: translate3d(0, 12px, 0);
-    background-color: rgba(10, 12, 18, 0.72);
-  }
-  100% {
+    transform: translate3d(-120%, 0, 0);
     opacity: 0;
-    transform: translate3d(0, -6px, 0);
-    background-color: transparent;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(520%, 0, 0);
+    opacity: 0;
   }
 }
 
-.mosaic-tile-settle {
-  animation: mosaicTileSettle 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.mosaic-tile-dissolve-out {
-  animation: mosaicTileDissolveOut 960ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.horizon-sweep {
+  animation: horizonSweep 7.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -193,8 +179,8 @@ input[type='range'].cockpit-slider::-webkit-slider-thumb:hover {
   .recharts-surface rect {
     transition: none !important;
   }
-  .mosaic-tile-settle,
-  .mosaic-tile-dissolve-out {
+  .horizon-sweep {
     animation: none !important;
+    opacity: 0 !important;
   }
 }

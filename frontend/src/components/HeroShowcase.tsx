@@ -1,8 +1,7 @@
-import { ArrowDownRight, ArrowRight } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ChevronDown } from 'lucide-react';
 import { formatPct, formatSci, formatSignedPct, formatUsdCompact } from '../lib/format';
 import { regionShortLabel, type RegionTheme } from '../lib/regions';
 import type { ForecastResponse, RegionOption } from '../lib/types';
-import { HeroMosaicSeam } from './HeroMosaicSeam';
 import { HeroWorldGlobe } from './HeroWorldGlobe';
 import { LiquidKpiCard } from './LiquidKpiCard';
 
@@ -201,8 +200,15 @@ export function HeroShowcase({
         }}
       />
 
-      {/* layer 2 (middle): on-load staggered pixel dissolve along bottom hero seam */}
-      <HeroMosaicSeam />
+      {/* soft bottom obsidian horizon dissolve so the enlarged globe melts cleanly at the fold */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 bottom-0 left-0 z-[3] h-44"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(5, 5, 7, 0) 0%, rgba(5, 5, 7, 0.52) 55%, rgba(5, 5, 7, 0.96) 100%)',
+        }}
+      />
 
       {/* layer 3 (top): ultra-minimal transparent top bar aligned cleanly to the left */}
       <header className="relative z-10 flex w-full max-w-[1440px] items-center justify-between gap-4">
@@ -356,7 +362,7 @@ export function HeroShowcase({
       </div>
 
       {/* bottom row: 4 borderless liquid-glass kpi metrics aligned left */}
-      <div className="relative z-10 grid w-full max-w-[1260px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="relative z-10 grid w-full max-w-[1260px] grid-cols-1 gap-4 pb-6 sm:grid-cols-2 lg:grid-cols-4">
         <LiquidKpiCard
           label={`${horizon}M Forecast Revenue`}
           value={kpis ? formatUsdCompact(kpis.cumulative_revenue_usd) : '...'}
@@ -385,6 +391,44 @@ export function HeroShowcase({
           deltaTone={kpis && kpis.cash_change_pct >= 0 ? 'positive' : 'negative'}
           sublabel="vs opening"
         />
+      </div>
+
+      {/* luminous horizon chapter divider transitioning cleanly into #cockpit */}
+      <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-20 flex flex-col items-center">
+        {/* soft center atmospheric bloom rising gently from the horizon seam */}
+        <div
+          aria-hidden="true"
+          className="h-12 w-full max-w-3xl"
+          style={{
+            background: `radial-gradient(ellipse 65% 100% at 50% 100%, rgba(${theme.glowRgb}, 0.16) 0%, rgba(${theme.glowRgb}, 0.04) 48%, rgba(5, 5, 7, 0) 80%)`,
+            transition: 'background 550ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+        />
+
+        {/* interactive chapter cue sitting cleanly on the horizon */}
+        <button
+          type="button"
+          onClick={scrollToCockpit}
+          className="font-mono-num pointer-events-auto mb-2 inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1 text-[10px] tracking-[0.18em] uppercase text-zinc-400 transition-colors hover:text-zinc-100"
+          style={{ backgroundColor: 'rgba(5, 5, 7, 0.72)' }}
+        >
+          <span
+            className="accent-transition h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: theme.accent }}
+          />
+          <span>02 / Financial Cockpit</span>
+          <ChevronDown className="h-3 w-3 animate-bounce text-zinc-400" />
+        </button>
+
+        {/* hairline luminous horizon beam with subtle traveling accent light sweep */}
+        <div className="relative h-px w-full overflow-hidden bg-gradient-to-r from-transparent via-white/[0.14] to-transparent">
+          <div
+            className="horizon-sweep h-full w-64"
+            style={{
+              background: `linear-gradient(90deg, transparent 0%, rgba(${theme.glowRgb}, 0.85) 50%, transparent 100%)`,
+            }}
+          />
+        </div>
       </div>
     </section>
   );
