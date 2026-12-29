@@ -13,6 +13,8 @@ src/fpa_engine/statements.py    -> monthly & quarterly US GAAP P&L, working capi
 src/fpa_engine/forecast.py      -> 12-24 month driver-based forecast and Base/Upside/Downside scenarios
 src/fpa_engine/monte_carlo.py   -> vectorized Cholesky PSD Monte Carlo simulator & OAT tornado sensitivity
 src/fpa_engine/charts.py        -> dark executive Plotly figure builders
+api.py                          -> FastAPI analytics API with bounded LRU response caching & GZip
+frontend/                       -> React 19 + Vite + Tailwind obsidian cockpit (3D globe & 5 unified 3-zone tabs)
 app.py                          -> 5-tab Streamlit dashboard with live reconciliation checks & CSV exports
 ```
 
@@ -86,21 +88,39 @@ Paths are vectorized across `(n_paths, horizon)` (default 5,000 paths, `seed=42`
 ## Local Setup & Running the Dashboard
 
 ```bash
-# clone and install in editable mode with dev dependencies
+# clone and install python dependencies (dev + fastapi web extras)
 git clone https://github.com/TotoPalacios/fpa-variance-cashflow.git
 cd fpa-variance-cashflow
-pip install -e ".[dev]"
+pip install -e ".[dev,web]"
 
-# launch the streamlit dashboard (auto-generates data/*.parquet on first run)
+# install frontend dependencies
+npm --prefix frontend install
+```
+
+### React + FastAPI Cockpit (Primary)
+
+Run the API and Vite dev server in two terminals (Parquet data auto-generates on first run):
+
+```bash
+# terminal 1: FastAPI backend on http://127.0.0.1:8000
+uvicorn api:app --host 127.0.0.1 --port 8000 --reload
+
+# terminal 2: React/Vite cockpit on http://localhost:5173
+npm --prefix frontend run dev
+```
+
+### Streamlit Dashboard (Alternative)
+
+```bash
 streamlit run app.py
 ```
 
-The dashboard includes 5 tabs:
-1. **Executive KPIs & GAAP Statements** (monthly/quarterly toggle, live identity checks, CSV export)
-2. **PVM+FX Variance Bridge** (revenue/gross profit waterfall, live `1e-6` reconciliation check, segment & currency breakdowns)
-3. **Forecast & Scenarios** (custom driver sliders, Base vs Upside vs Downside comparison)
-4. **Monte Carlo & Tornado Sensitivity** (P10/P50/P90 fan charts, liquidity risk metrics, OAT tornado chart)
-5. **Driver KPIs / Unit Economics** (weighted ARPU, take rate, churn, LTV/CAC trends)
+Both interfaces expose 5 tabs:
+1. **Executive & GAAP Statements** (monthly/quarterly toggle, live `1e-6` identity audit, segment share, quarterly variance, CSV export)
+2. **PVM+FX Variance Bridge** (zoomed revenue/gross profit waterfall, live reconciliation residual, business line & currency breakdowns)
+3. **Forecast & Scenarios** (driver sliders via `Tune Model`, Base vs Upside vs Downside comparison)
+4. **Monte Carlo & Tornado Sensitivity** (5,000-path P10/P50/P90 fan chart, tail liquidity risk metrics, OAT tornado sensitivity)
+5. **Unit Economics / Driver KPIs** (weighted ARPU, take rate, churn, LTV/CAC spline trends, segment snapshot)
 
 ## Testing & Linting
 
@@ -108,13 +128,26 @@ The dashboard includes 5 tabs:
 # run linter (must return 0 errors)
 ruff check .
 
-# run full test suite (warehouse, pvm+fx bridge, gaap statements, forecast, monte carlo, charts, app smoke)
+# run full test suite (warehouse, pvm+fx bridge, gaap statements, forecast, monte carlo, api, charts)
 pytest -v
+
+# type-check and build the frontend production bundle
+npm --prefix frontend run build
 ```
 
 ## Dashboard Screenshots
 
-To add screenshots later, save PNG captures under `docs/screenshots/` and embed them here with standard Markdown image links (for example, `![Executive Summary](docs/screenshots/executive_summary.png)`).
+### Hero Showcase (3D Americas Globe)
+![Hero Showcase with 3D Americas Globe](docs/screenshots/hero_globe.png)
+
+### Executive & GAAP (Consolidated All View)
+![Executive and GAAP Consolidated Cockpit](docs/screenshots/executive_cockpit.png)
+
+### PVM+FX Variance Bridge (US)
+![PVM and FX Variance Bridge US View](docs/screenshots/pvm_fx_bridge.png)
+
+### Monte Carlo & Tornado Sensitivity (Argentina)
+![Monte Carlo and Tornado Sensitivity Argentina View](docs/screenshots/monte_carlo_tornado.png)
 
 ## License
 
