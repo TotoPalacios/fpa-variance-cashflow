@@ -481,9 +481,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                className="cockpit-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-100"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-zinc-100 px-3.5 py-1.5 text-xs font-medium text-zinc-950 transition-colors hover:bg-white"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: theme.accent }} />
+                <SlidersHorizontal className="h-3.5 w-3.5" />
                 <span>Tune Model</span>
               </button>
 

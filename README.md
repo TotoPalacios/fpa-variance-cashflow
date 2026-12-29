@@ -99,7 +99,16 @@ npm --prefix frontend install
 
 ### React + FastAPI Cockpit (Primary)
 
-Run the API and Vite dev server in two terminals (Parquet data auto-generates on first run):
+Launch both servers and open the browser in one command (Parquet data auto-generates on first run):
+
+```bash
+# cross-platform 1-click launcher
+python run.py
+
+# or double-click run.bat on Windows
+```
+
+Or run the API and Vite dev server manually in two terminals:
 
 ```bash
 # terminal 1: FastAPI backend on http://127.0.0.1:8000
