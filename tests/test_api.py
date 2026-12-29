@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -161,3 +162,18 @@ def test_empty_filter_handling_across_endpoints(client: TestClient) -> None:
     mc_resp = client.post("/api/monte-carlo", json={"currencies": []})
     assert mc_resp.status_code == 200
     assert mc_resp.json()["empty"] is True
+
+
+def test_health_and_optional_spa_serving(client: TestClient) -> None:
+    """verify health check always responds ok and spa root serves when built."""
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json() == {"status": "ok"}
+
+    dist_index = Path(__file__).resolve().parent.parent / "frontend" / "dist" / "index.html"
+    if dist_index.is_file():
+        root = client.get("/")
+        assert root.status_code == 200
+        assert "text/html" in root.headers.get("content-type", "")
+        missing_api = client.get("/api/does-not-exist")
+        assert missing_api.status_code == 404

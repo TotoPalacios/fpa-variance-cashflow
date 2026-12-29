@@ -8,6 +8,7 @@ from collections import OrderedDict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
@@ -15,6 +16,8 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from fpa_engine.data_gen import REGION_CONFIGS
@@ -906,3 +909,40 @@ def get_unit_economics(
     )
     response_cache.set(cache_key, payload)
     return payload
+
+
+@app.get("/health")
+def health_check() -> dict[str, str]:
+    """lightweight liveness endpoint for docker and render health checks."""
+    return {"status": "ok"}
+
+
+# serve built react/vite bundle when frontend/dist exists (single-container deployment)
+FRONTEND_DIST_DIR = Path(__file__).resolve().parent / "frontend" / "dist"
+FRONTEND_INDEX = FRONTEND_DIST_DIR / "index.html"
+
+if FRONTEND_INDEX.is_file():
+    if (FRONTEND_DIST_DIR / "assets").is_dir():
+        app.mount(
+            "/assets",
+            StaticFiles(directory=FRONTEND_DIST_DIR / "assets"),
+            name="frontend-assets",
+        )
+    if (FRONTEND_DIST_DIR / "bg").is_dir():
+        app.mount(
+            "/bg",
+            StaticFiles(directory=FRONTEND_DIST_DIR / "bg"),
+            name="frontend-bg",
+        )
+
+    @app.get("/", include_in_schema=False)
+    def serve_frontend_root() -> FileResponse:
+        """serve compiled spa index page at root."""
+        return FileResponse(FRONTEND_INDEX)
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_frontend_spa(full_path: str) -> FileResponse:
+        """fallback to index.html for non-api spa routes."""
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="api endpoint not found")
+        return FileResponse(FRONTEND_INDEX)

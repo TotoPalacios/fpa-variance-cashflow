@@ -144,6 +144,18 @@ pytest -v
 npm --prefix frontend run build
 ```
 
+## Deployment (Docker / Render)
+
+The repository includes a multi-stage `Dockerfile` and `render.yaml` blueprint that build `frontend/dist` and serve both the React cockpit and `/api/*` from a single FastAPI container (zero CORS setup required).
+
+```bash
+# build and run locally on http://localhost:8000
+docker build -t fpa-variance-cashflow .
+docker run --rm -p 8000:8000 fpa-variance-cashflow
+```
+
+To deploy on Render, connect the GitHub repository (`TotoPalacios/fpa-variance-cashflow`) as a Blueprint using `render.yaml` (`healthCheckPath: /health`).
+
 ## Dashboard Screenshots
 
 ### Hero Showcase (3D Americas Globe)
